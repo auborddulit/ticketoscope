@@ -24,7 +24,8 @@ data class CardInfo(
 /** Un titre de transport chargé sur la carte. */
 data class Ticket(
     val title: String,
-    val counter: Long?,
+    /** Nombre de tickets restants (carnets t+), ou null si la carte ne le donne pas. */
+    val remaining: Int?,
     val details: List<String>,
     val decoded: Boolean,
 )
@@ -45,13 +46,13 @@ data class Trip(
     val vehicle: Long?,
 ) {
     val title: String
-        get() = if (route != null && mode != Mode.METRO && mode != Mode.TRAIN) "${mode.label} · ligne $route" else mode.label
+        get() = if (route != null && mode != Mode.TRAIN) "${mode.label} · ligne $route" else mode.label
 
     val subtitle: String
         get() = listOfNotNull(
             type?.replaceFirstChar { it.uppercase() },
             provider,
-            if (mode == Mode.METRO || mode == Mode.TRAIN) route?.let { "ligne n°$it" } else null,
+            if (mode == Mode.TRAIN) route?.let { "ligne n°$it" } else null,
             location?.takeIf { it != 0L }?.let { "lieu n°$it" },
             vehicle?.let { "véhicule n°$it" },
         ).joinToString(" · ")
@@ -88,7 +89,7 @@ class CardSummary(
             appendLine("== Titres chargés ==")
             if (tickets.isEmpty()) appendLine("Aucun titre trouvé.")
             for (t in tickets) {
-                appendLine(t.title + (t.counter?.let { " — compteur : $it" } ?: ""))
+                appendLine(t.title + (t.remaining?.let { " — tickets restants : $it" } ?: ""))
                 t.details.forEach { appendLine("   $it") }
             }
             appendLine()
@@ -114,12 +115,13 @@ class CardSummary(
 object CardAnalyzer {
 
     private val DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy 'vers' HH:mm")
 
     private val MODES = mapOf(
         1 to Mode.BUS, 2 to Mode.INTERCITY_BUS, 3 to Mode.METRO, 4 to Mode.TRAM, 5 to Mode.TRAIN, 8 to Mode.PARKING,
     )
     private val EVENT_TYPES = mapOf(
-        1 to "validation", 2 to "sortie", 6 to "validation en correspondance", 7 to "sortie en correspondance",
+        1 to "validation", 2 to "sortie", 10 to "validation (type 10)", 6 to "validation en correspondance", 7 to "sortie en correspondance",
     )
     private val PROVIDERS = mapOf(2 to "SNCF", 3 to "RATP")
 
@@ -169,62 +171,77 @@ object CardAnalyzer {
 
     // ---------- Titres ----------
 
+    /** Code tarif (dans le contrat) des carnets de tickets t+, observé sur une Navigo Easy. */
+    private const val TARIFF_T_PLUS = 0x5000L
+
     private fun tickets(dump: CardDump): List<Ticket> {
         val out = mutableListOf<Ticket>()
         val contracts = dump.records(CalypsoFiles.CONTRACTS)
         val list = dump.records(CalypsoFiles.CONTRACT_LIST).firstOrNull()?.let { En1545Parser.parse(Intercode.CONTRACT_LIST, it) }
         val count = list?.get("Contracts.count")?.toInt() ?: 0
 
-        if (count > 0) {
-            for (i in 0 until count) {
-                val tariff = list?.get("Contracts[$i].Tariff")
-                val pointer = list?.get("Contracts[$i].Pointer")?.toInt()
-                val title = "Titre ${i + 1}" + (tariff?.let { " · code %04X".format(it) } ?: "")
-                val record = pointer?.let { contracts.getOrNull(it - 1) }
-                val structure = tariff?.let { ((it shr 4) and 0xFF).toInt() }
-                val counter = pointer?.let { counterFor(dump, it) }
-                if (record != null && structure == 0xFF) {
-                    out += Ticket(title, counter, describeContractFF(record), decoded = true)
-                } else {
-                    val details = mutableListOf<String>()
-                    structure?.let { details += "Structure %02X pas encore décodée.".format(it) }
-                    record?.let { details += "Octets : ${it.toHex()}" }
-                    out += Ticket(title, counter, details, decoded = false)
-                }
+        // Sans liste des contrats, on prend chaque contrat non vide dans l'ordre.
+        val entries: List<Pair<Long?, Int>> = if (count > 0) {
+            (0 until count).mapNotNull { i ->
+                val pointer = list?.get("Contracts[$i].Pointer")?.toInt() ?: return@mapNotNull null
+                list["Contracts[$i].Tariff"] to pointer
             }
         } else {
-            contracts.forEachIndexed { i, rec ->
-                if (!rec.isAllZero()) {
-                    out += Ticket("Contrat ${i + 1}", counterFor(dump, i + 1), listOf("Octets : ${rec.toHex()}"), decoded = false)
-                }
+            contracts.withIndex().filter { !it.value.isAllZero() }.map { null to it.index + 1 }
+        }
+
+        entries.forEachIndexed { i, (listTariff, pointer) ->
+            val record = contracts.getOrNull(pointer - 1)
+            val structure = listTariff?.let { ((it shr 4) and 0xFF).toInt() } ?: 0xFF
+            val counter = counterFor(dump, pointer)
+            val code = listTariff?.let { "Code tarif %04X".format(it) }
+            if (record != null && structure == 0xFF) {
+                out += describeContractFF(i + 1, record, counter, code)
+            } else {
+                val details = mutableListOf<String>()
+                code?.let { details += it }
+                details += "Structure %02X pas encore décodée.".format(structure)
+                record?.let { details += "Octets : ${it.toHex()}" }
+                counter?.let { details += "Compteur : %06X".format(it) }
+                out += Ticket("Titre ${i + 1}", null, details, decoded = false)
             }
         }
-
-        val globalCounters = dump.records(CalypsoFiles.COUNTERS).firstOrNull()?.let { counters(it) }.orEmpty()
-        if (globalCounters.isNotEmpty()) {
-            out += Ticket(
-                "Compteurs de la carte",
-                null,
-                globalCounters.map { (n, v) -> "Compteur $n = $v" },
-                decoded = true,
-            )
-        }
-        return out
+        // Les carnets avec des tickets restants d'abord.
+        return out.sortedByDescending { (it.remaining ?: 0) > 0 }
     }
 
-    private fun describeContractFF(record: ByteArray): List<String> {
+    /**
+     * Décode un contrat de structure FF.
+     * Le compteur d'un carnet t+ tient sur 24 bits : 6 bits pour le nombre de tickets restants,
+     * puis 18 bits pour le moment où le dernier ticket a été entamé, en quarts d'heure depuis le début du contrat.
+     */
+    private fun describeContractFF(index: Int, record: ByteArray, counter: Long?, code: String?): Ticket {
         val c = En1545Parser.parse(Intercode.CONTRACT_FF, record)
+        val tariff = c["ContractTariff"]
+        val start = c["ContractStartDate"]?.let { En1545Parser.date(it) }
+        val isTPlus = tariff == TARIFF_T_PLUS
+        val remaining = if (counter != null && isTPlus) (counter shr 18).toInt() else null
+
         val out = mutableListOf<String>()
-        c["ContractStartDate"]?.let { out += "Début : ${En1545Parser.date(it).format(DATE)}" }
-        c["ContractEndDate"]?.let { out += "Fin : ${En1545Parser.date(it).format(DATE)}" }
+        c["ContractSaleDate"]?.let { out += "Acheté le ${En1545Parser.date(it).format(DATE)}" }
         c["ContractPriceAmount"]?.let { out += "Prix : %.2f €".format(Locale.FRANCE, it / 100.0) }
+        c["ContractEndDate"]?.let { out += "Valable jusqu'au ${En1545Parser.date(it).format(DATE)}" }
         c["ContractZones"]?.let { out += "Zones : ${zones(it)}" }
-        c["ContractJourneys"]?.let { out += "Trajets : $it" }
-        c["ContractSaleDate"]?.let { out += "Vendu le : ${En1545Parser.date(it).format(DATE)}" }
-        c["ContractStatus"]?.let { out += "Statut : %02X".format(it) }
+        if (remaining != null && counter != null && start != null) {
+            val quarters = counter and 0x3FFFF
+            if (quarters != 0L) {
+                val used = start.atStartOfDay().plusMinutes(quarters * 15)
+                out += "Dernier ticket entamé le ${used.format(DATE_TIME)}"
+            }
+        } else if (counter != null) {
+            out += "Compteur : %06X".format(counter)
+        }
+        code?.let { out += it }
         c.error?.let { out += "(décodage incomplet : $it)" }
         if (out.isEmpty()) out += "Octets : ${record.toHex()}"
-        return out
+
+        val title = if (isTPlus) "Carnet de tickets t+" else "Titre $index"
+        return Ticket(title, remaining, out, decoded = true)
     }
 
     private fun zones(mask: Long): String {
@@ -238,10 +255,6 @@ object CardAnalyzer {
         if (rec.size < 3) return null
         return threeBytes(rec, 0)
     }
-
-    /** Un enregistrement de compteurs contient des valeurs de 3 octets à la suite. */
-    private fun counters(rec: ByteArray): List<Pair<Int, Long>> =
-        (0 until rec.size / 3).map { it + 1 to threeBytes(rec, it * 3) }.filter { it.second != 0L }
 
     private fun threeBytes(b: ByteArray, off: Int): Long =
         ((b[off].toLong() and 0xFF) shl 16) or ((b[off + 1].toLong() and 0xFF) shl 8) or (b[off + 2].toLong() and 0xFF)

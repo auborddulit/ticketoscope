@@ -470,16 +470,31 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     private fun ticketCard(ticket: Ticket): LinearLayout = ui.card(10).apply {
         addView(ui.horizontal(16).apply {
-            if (ticket.counter != null) {
+            val remaining = ticket.remaining
+            if (remaining != null) {
+                val empty = remaining == 0
+                val fg = if (empty) ui.p.textSecondary else ui.p.onPrimary
                 addView(ui.vertical().apply {
                     gravity = Gravity.CENTER
-                    background = ui.rounded(ui.p.primary, 16)
-                    layoutParams = LinearLayout.LayoutParams(ui.dp(64), ui.dp(64))
-                    addView(ui.text(ticket.counter.toString(), 24f, ui.p.onPrimary, bold = true, center = true))
-                    addView(ui.text("compteur", 11f, ui.p.onPrimary, center = true))
+                    background = ui.rounded(if (empty) ui.p.surfaceVariant else ui.p.primary, 16)
+                    layoutParams = LinearLayout.LayoutParams(ui.dp(72), ui.dp(64))
+                    addView(ui.text(remaining.toString(), 24f, fg, bold = true, center = true).apply { maxLines = 1 })
+                    addView(ui.text(if (remaining > 1) "restants" else "restant", 11f, fg, center = true).apply { maxLines = 1 })
                 })
             }
-            addView(ui.weight(ui.text(ticket.title, 16f, bold = true)))
+            addView(ui.weight(ui.vertical(2).apply {
+                addView(ui.text(ticket.title, 16f, bold = true))
+                if (remaining != null) {
+                    addView(ui.text(
+                        when (remaining) {
+                            0 -> "Carnet vide"
+                            1 -> "1 ticket restant"
+                            else -> "$remaining tickets restants"
+                        },
+                        14f, if (remaining == 0) ui.p.textSecondary else ui.p.primary, bold = remaining > 0,
+                    ))
+                }
+            }))
             if (!ticket.decoded) {
                 addView(ui.text("Non décodé", 12f, ui.p.textSecondary, bold = true).apply {
                     background = ui.rounded(ui.p.surfaceVariant, 8)
