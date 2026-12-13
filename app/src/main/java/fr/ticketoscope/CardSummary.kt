@@ -171,8 +171,14 @@ object CardAnalyzer {
 
     // ---------- Titres ----------
 
-    /** Code tarif (dans le contrat) des carnets de tickets t+, observé sur une Navigo Easy. */
-    private const val TARIFF_T_PLUS = 0x5000L
+    /**
+     * Codes tarif (dans le contrat) des tickets à l'unité chargés sur Navigo Easy, observés sur de vraies cartes.
+     * Tous les codes 50xx ont un compteur de tickets restants.
+     */
+    private val TICKET_TARIFFS = mapOf(
+        0x5000L to "Carnet de tickets t+",
+        0x5008L to "Tickets Métro-Train-RER",
+    )
 
     private fun tickets(dump: CardDump): List<Ticket> {
         val out = mutableListOf<Ticket>()
@@ -212,15 +218,15 @@ object CardAnalyzer {
 
     /**
      * Décode un contrat de structure FF.
-     * Le compteur d'un carnet t+ tient sur 24 bits : 6 bits pour le nombre de tickets restants,
+     * Le compteur des tickets (codes tarif 50xx) tient sur 24 bits : 6 bits pour le nombre de tickets restants,
      * puis 18 bits pour le moment où le dernier ticket a été entamé, en quarts d'heure depuis le début du contrat.
      */
     private fun describeContractFF(index: Int, record: ByteArray, counter: Long?, code: String?): Ticket {
         val c = En1545Parser.parse(Intercode.CONTRACT_FF, record)
         val tariff = c["ContractTariff"]
         val start = c["ContractStartDate"]?.let { En1545Parser.date(it) }
-        val isTPlus = tariff == TARIFF_T_PLUS
-        val remaining = if (counter != null && isTPlus) (counter shr 18).toInt() else null
+        val isTickets = tariff != null && (tariff shr 8) == 0x50L
+        val remaining = if (counter != null && isTickets) (counter shr 18).toInt() else null
 
         val out = mutableListOf<String>()
         c["ContractSaleDate"]?.let { out += "Acheté le ${En1545Parser.date(it).format(DATE)}" }
@@ -240,7 +246,11 @@ object CardAnalyzer {
         c.error?.let { out += "(décodage incomplet : $it)" }
         if (out.isEmpty()) out += "Octets : ${record.toHex()}"
 
-        val title = if (isTPlus) "Carnet de tickets t+" else "Titre $index"
+        val title = when {
+            tariff != null && TICKET_TARIFFS.containsKey(tariff) -> TICKET_TARIFFS.getValue(tariff)
+            isTickets -> "Tickets (code %04X)".format(tariff)
+            else -> "Titre $index"
+        }
         return Ticket(title, remaining, out, decoded = true)
     }
 
