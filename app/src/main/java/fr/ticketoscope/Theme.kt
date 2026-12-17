@@ -5,28 +5,38 @@
  */
 package fr.ticketoscope
 
+import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.os.LocaleList
+import io.github.auborddulit.kit.base.R as KitR
 
-enum class ThemeMode(val label: String) {
-    LIGHT("Clair"), DARK("Sombre"), SYSTEM("Comme le téléphone"),
+/** Le thème, dans l'ordre du kit graphisme : Système · Clair · Sombre. */
+enum class ThemeMode(val label: Int) {
+    SYSTEM(KitR.string.kit_theme_systeme), LIGHT(KitR.string.kit_theme_clair), DARK(KitR.string.kit_theme_sombre),
 }
 
 /**
- * Les couleurs d'accent proposées. Pour chacune : [principale, texte sur principale, fond teinté, texte sur fond teinté],
- * en thème clair puis en thème sombre. PHONE reprend la couleur Material You du téléphone (Android 12 et plus).
+ * Les couleurs d'accent du kit graphisme : Système (la couleur du téléphone, Android 12 et plus) et les six
+ * accents du kit. [old] : nom de l'ancienne couleur de Ticketoscope qui devient celle-ci.
  */
-enum class Accent(val label: String, val light: IntArray, val dark: IntArray) {
-    PHONE("Téléphone", colors(0xFF006A6A, 0xFFFFFFFF, 0xFF9CF1F0, 0xFF002020), colors(0xFF80D5D4, 0xFF003737, 0xFF004F4F, 0xFF9CF1F0)),
-    NAVY("Bleu marine", colors(0xFF1E3A8A, 0xFFFFFFFF, 0xFFDCE4F5, 0xFF142A66), colors(0xFFB3C5FF, 0xFF102A63, 0xFF2A3D73, 0xFFDCE4FF)),
-    FIR("Vert sapin", colors(0xFF1F6B4A, 0xFFFFFFFF, 0xFFCDEBDA, 0xFF0A3A25), colors(0xFF8FD5B0, 0xFF00391F, 0xFF1E4D37, 0xFFCDEBDA)),
-    VIOLET("Violet", colors(0xFF6D3FC0, 0xFFFFFFFF, 0xFFEADDFF, 0xFF2A0F66), colors(0xFFD0BCFF, 0xFF381E72, 0xFF4F378B, 0xFFEADDFF)),
-    BRICK("Orange brique", colors(0xFFA8431B, 0xFFFFFFFF, 0xFFFFDBCF, 0xFF3A0B00), colors(0xFFFFB59B, 0xFF5A1A00, 0xFF7A2E0F, 0xFFFFDBCF)),
-    AMBER("Ambre", colors(0xFF7A5000, 0xFFFFFFFF, 0xFFFFDDA8, 0xFF2B1700), colors(0xFFF8BC4C, 0xFF452B00, 0xFF634100, 0xFFFFDDA8)),
+enum class Accent(
+    val label: Int,
+    val main: Int,
+    val onMain: Int,
+    val soft: Int,
+    val onSoft: Int,
+    val old: String?,
+) {
+    SYSTEM(KitR.string.kit_accent_systeme, 0, 0, 0, 0, "PHONE"),
+    SARCELLE(KitR.string.kit_accent_sarcelle, KitR.color.kit_sarcelle, KitR.color.kit_sarcelle_sur_accent, KitR.color.kit_sarcelle_doux, KitR.color.kit_sarcelle_texte_doux, null),
+    BLEU(KitR.string.kit_accent_bleu, KitR.color.kit_bleu, KitR.color.kit_bleu_sur_accent, KitR.color.kit_bleu_doux, KitR.color.kit_bleu_texte_doux, "NAVY"),
+    PRUNE(KitR.string.kit_accent_prune, KitR.color.kit_prune, KitR.color.kit_prune_sur_accent, KitR.color.kit_prune_doux, KitR.color.kit_prune_texte_doux, "VIOLET"),
+    CUIVRE(KitR.string.kit_accent_cuivre, KitR.color.kit_cuivre, KitR.color.kit_cuivre_sur_accent, KitR.color.kit_cuivre_doux, KitR.color.kit_cuivre_texte_doux, "BRICK"),
+    OCRE(KitR.string.kit_accent_ocre, KitR.color.kit_ocre, KitR.color.kit_ocre_sur_accent, KitR.color.kit_ocre_doux, KitR.color.kit_ocre_texte_doux, "AMBER"),
+    VERT(KitR.string.kit_accent_vert, KitR.color.kit_vert, KitR.color.kit_vert_sur_accent, KitR.color.kit_vert_doux, KitR.color.kit_vert_texte_doux, "FIR"),
 }
-
-private fun colors(vararg values: Long) = IntArray(values.size) { values[it].toInt() }
 
 /** Les réglages de l'app et la dernière lecture, gardés dans le stockage privé du téléphone. */
 class Prefs(context: Context) {
@@ -36,11 +46,13 @@ class Prefs(context: Context) {
         get() = ThemeMode.entries.firstOrNull { it.name == sp.getString("theme", null) } ?: ThemeMode.SYSTEM
         set(value) = sp.edit().putString("theme", value.name).apply()
 
+    /** Les anciennes couleurs (Bleu marine, Vert sapin…) deviennent les accents du kit les plus proches. */
     var accent: Accent
         get() {
-            val stored = Accent.entries.firstOrNull { it.name == sp.getString("accent", null) }
-            val default = if (dynamicColorAvailable) Accent.PHONE else Accent.NAVY
-            return if (stored == Accent.PHONE && !dynamicColorAvailable) Accent.NAVY else stored ?: default
+            val name = sp.getString("accent", null)
+            val stored = Accent.entries.firstOrNull { it.name == name } ?: Accent.entries.firstOrNull { it.old == name }
+            val chosen = stored ?: Accent.SYSTEM
+            return if (chosen == Accent.SYSTEM && !dynamicColorAvailable) Accent.SARCELLE else chosen
         }
         set(value) = sp.edit().putString("accent", value.name).apply()
 
@@ -59,7 +71,27 @@ class Prefs(context: Context) {
     }
 }
 
-/** Toutes les couleurs d'un écran : une seule couleur d'accent, des gris, et le rouge des erreurs. */
+/** La langue de l'app (Android 13 et plus) : "" = celle du téléphone, sinon "fr" ou "en". */
+object Language {
+    val available: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    fun current(context: Context): String {
+        if (!available) return ""
+        val locales = context.getSystemService(LocaleManager::class.java)?.applicationLocales ?: return ""
+        return if (locales.isEmpty) "" else locales[0].language
+    }
+
+    fun set(context: Context, language: String) {
+        if (!available) return
+        context.getSystemService(LocaleManager::class.java)?.applicationLocales =
+            if (language.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(language)
+    }
+}
+
+/**
+ * Toutes les couleurs d'un écran, tirées du kit graphisme : fonds blanc et noir purs, cartes grises,
+ * une seule couleur d'accent (avec sa teinte douce), des gris et le rouge des erreurs.
+ */
 class Palette(
     val dark: Boolean,
     val primary: Int,
@@ -71,6 +103,7 @@ class Palette(
     val surfaceVariant: Int,
     val text: Int,
     val textSecondary: Int,
+    val textMuted: Int,
     val outline: Int,
     val error: Int,
     val errorContainer: Int,
@@ -85,42 +118,51 @@ class Palette(
                 ThemeMode.DARK -> true
                 ThemeMode.SYSTEM -> systemDark
             }
+            val kit = themed(context, dark)
             val a = accentColors(context, prefs.accent, dark)
-            return if (dark) {
-                Palette(
-                    true, a[0], a[1], a[2], a[3],
-                    background = 0xFF111318.toInt(), surface = 0xFF1D2026.toInt(), surfaceVariant = 0xFF2A2E36.toInt(),
-                    text = 0xFFE3E4EA.toInt(), textSecondary = 0xFFB4B8C2.toInt(), outline = 0xFF444851.toInt(),
-                    error = 0xFFFFB4AB.toInt(), errorContainer = 0xFF93000A.toInt(), hexBackground = 0xFF24272E.toInt(),
-                )
-            } else {
-                Palette(
-                    false, a[0], a[1], a[2], a[3],
-                    background = 0xFFF7F7FA.toInt(), surface = 0xFFFFFFFF.toInt(), surfaceVariant = 0xFFECEEF3.toInt(),
-                    text = 0xFF1A1C20.toInt(), textSecondary = 0xFF4A4F58.toInt(), outline = 0xFFC4C7CF.toInt(),
-                    error = 0xFFBA1A1A.toInt(), errorContainer = 0xFFFFDAD6.toInt(), hexBackground = 0xFFF0F1F5.toInt(),
-                )
-            }
+            val error = kit.getColor(KitR.color.kit_erreur)
+            return Palette(
+                dark, a[0], a[1], a[2], a[3],
+                background = kit.getColor(KitR.color.kit_fond),
+                surface = kit.getColor(KitR.color.kit_carte),
+                surfaceVariant = kit.getColor(KitR.color.kit_separateur),
+                text = kit.getColor(KitR.color.kit_texte),
+                textSecondary = kit.getColor(KitR.color.kit_texte_secondaire),
+                textMuted = kit.getColor(KitR.color.kit_texte_attenue),
+                outline = kit.getColor(KitR.color.kit_separateur),
+                error = error,
+                errorContainer = (error and 0x00FFFFFF) or 0x33000000,
+                hexBackground = kit.getColor(KitR.color.kit_fond),
+            )
         }
 
-        /** Les 4 couleurs d'un accent ; pour « Téléphone », les teintes Material You du système. */
+        /** Les couleurs du kit existent en clair et en sombre : on lit celles du thème choisi. */
+        private fun themed(context: Context, dark: Boolean): Context {
+            val conf = Configuration(context.resources.configuration)
+            conf.uiMode = (conf.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                (if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
+            return context.createConfigurationContext(conf)
+        }
+
+        /** Les 4 couleurs d'un accent (principale, texte dessus, teinte douce, texte sur la teinte douce). */
         fun accentColors(context: Context, accent: Accent, dark: Boolean): IntArray {
-            if (accent == Accent.PHONE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (accent == Accent.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val ids = if (dark) {
                     intArrayOf(
                         android.R.color.system_accent1_200, android.R.color.system_accent1_800,
-                        android.R.color.system_accent1_700, android.R.color.system_accent1_100,
+                        android.R.color.system_accent1_800, android.R.color.system_accent1_100,
                     )
                 } else {
                     intArrayOf(
                         android.R.color.system_accent1_600, android.R.color.system_accent1_0,
-                        android.R.color.system_accent1_100, android.R.color.system_accent1_900,
+                        android.R.color.system_accent1_50, android.R.color.system_accent1_800,
                     )
                 }
                 return IntArray(4) { context.getColor(ids[it]) }
             }
-            val chosen = if (accent == Accent.PHONE) Accent.NAVY else accent
-            return if (dark) chosen.dark else chosen.light
+            val chosen = if (accent == Accent.SYSTEM) Accent.SARCELLE else accent
+            val kit = themed(context, dark)
+            return intArrayOf(kit.getColor(chosen.main), kit.getColor(chosen.onMain), kit.getColor(chosen.soft), kit.getColor(chosen.onSoft))
         }
     }
 }
