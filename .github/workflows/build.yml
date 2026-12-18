@@ -1,82 +1,40 @@
-# Compile l'application à chaque envoi de code sur GitHub,
-# la signe avec ta clé si les secrets sont configurés (voir SIGNATURE.md),
-# puis publie l'APK dans la page « Releases » du dépôt (version « latest »).
-name: Compiler l'APK
+# Fabrication de Ticketoscope : la fabrication commune du kit graphisme (guide de style, § 13).
+# - Demande de fusion : essais + APK d'essai (artefact « apk-essai »), sans la vraie clé.
+# - Fusion dans main : APK signé, publié en vX.Y.N et sous « latest ».
+# Le nom de ce fichier ne change pas : le numéro de fabrication (N, et le versionCode) continue.
+name: Fabrication
 
 on:
   push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: fabrication-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true # kit graphisme commun (kit-graphisme-app/)
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.11.1"
-
-      - name: Préparer la clé de signature
-        id: keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Clé de signature trouvée : l'APK sera signé avec ta clé."
-          else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Pas de secret KEYSTORE_BASE64 : APK de test (debug), voir SIGNATURE.md."
-          fi
-
-      - name: Compiler (signé avec ta clé)
-        if: steps.keystore.outputs.signed == 'true'
-        env:
-          TICKETOSCOPE_KEYSTORE: ${{ runner.temp }}/release.jks
-          TICKETOSCOPE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          TICKETOSCOPE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          TICKETOSCOPE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ticketoscope.apk
-
-      - name: Compiler (version de test, non signée avec ta clé)
-        if: steps.keystore.outputs.signed != 'true'
-        run: |
-          gradle assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ticketoscope.apk
-
-      - name: Effacer la clé
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks"
-
-      - name: Garder l'APK comme artefact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ticketoscope-apk
-          path: ticketoscope.apk
-
-      - name: Publier dans les Releases
-        if: github.ref_name == github.event.repository.default_branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SIGNED: ${{ steps.keystore.outputs.signed }}
-        run: |
-          if [ "$SIGNED" = "true" ]; then KIND="signée avec ta clé"; else KIND="de test (non signée avec ta clé)"; fi
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest ticketoscope.apk \
-            --target "$GITHUB_SHA" \
-            --title "Ticketoscope 1.2.${{ github.run_number }}" \
-            --notes "Version $KIND, compilée automatiquement à partir du commit ${GITHUB_SHA::7}."
+  apk:
+    permissions:
+      contents: write # seul le travail « Publication » écrit, sans voir la clé
+    uses: auborddulit/kit-graphisme-app/.github/workflows/fabriquer-apk.yml@main
+    with:
+      nom: Ticketoscope
+      fichier: Ticketoscope.apk
+      # Sans clé, l'APK de release n'est pas signé : l'APK d'essai est celui de debug.
+      tache-essai: assembleDebug
+      sortie-essai: app/build/outputs/apk/debug/app-debug.apk
+      signature: |
+        TICKETOSCOPE_KEYSTORE=fichier
+        TICKETOSCOPE_KEYSTORE_PASSWORD=mot-de-passe
+        TICKETOSCOPE_KEY_ALIAS=alias
+        TICKETOSCOPE_KEY_PASSWORD=mot-de-passe-cle
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
