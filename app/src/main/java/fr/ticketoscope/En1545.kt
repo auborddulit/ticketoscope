@@ -65,10 +65,24 @@ class Parsed(val values: Map<String, Long>, val error: String?) {
 
 object En1545Parser {
 
+    /**
+     * Position (en bits) de chaque champ trouvé dans [data], par nom.
+     * Sert à effacer certains champs pour l'export anonymisé. Si les données sont tronquées,
+     * on renvoie les champs lus jusque-là.
+     */
+    fun ranges(def: En1545, data: ByteArray): Map<String, IntRange> {
+        val out = LinkedHashMap<String, IntRange>()
+        try {
+            parseInto(def, BitReader(data), 0, LinkedHashMap(), "", out)
+        } catch (_: IndexOutOfBoundsException) {
+        }
+        return out
+    }
+
     fun parse(def: En1545, data: ByteArray): Parsed {
         val out = LinkedHashMap<String, Long>()
         val error = try {
-            parseInto(def, BitReader(data), 0, out, "")
+            parseInto(def, BitReader(data), 0, out, "", null)
             null
         } catch (e: IndexOutOfBoundsException) {
             e.message ?: "données tronquées"
@@ -82,19 +96,21 @@ object En1545Parser {
         offset: Int,
         out: MutableMap<String, Long>,
         prefix: String,
+        ranges: MutableMap<String, IntRange>?,
     ): Int = when (def) {
         is Num -> {
             if (def.bits in 1..63) out[prefix + def.name] = r.bits(offset, def.bits)
             else if (offset + def.bits > r.sizeInBits) throw IndexOutOfBoundsException("Champ ${def.name} tronqué")
+            if (def.bits > 0) ranges?.put(prefix + def.name, offset until offset + def.bits)
             offset + def.bits
         }
-        is Seq -> def.fields.fold(offset) { off, f -> parseInto(f, r, off, out, prefix) }
+        is Seq -> def.fields.fold(offset) { off, f -> parseInto(f, r, off, out, prefix, ranges) }
         is Bitmap -> {
             val n = def.fields.size
             val mask = r.bits(offset, n)
             var off = offset + n
             def.fields.forEachIndexed { i, f ->
-                if ((mask shr i) and 1L == 1L) off = parseInto(f, r, off, out, prefix)
+                if ((mask shr i) and 1L == 1L) off = parseInto(f, r, off, out, prefix, ranges)
             }
             off
         }
@@ -102,7 +118,7 @@ object En1545Parser {
             val count = r.bits(offset, def.countBits).toInt()
             out[prefix + def.name + ".count"] = count.toLong()
             var off = offset + def.countBits
-            for (i in 0 until count) off = parseInto(def.item, r, off, out, "$prefix${def.name}[$i].")
+            for (i in 0 until count) off = parseInto(def.item, r, off, out, "$prefix${def.name}[$i].", ranges)
             off
         }
     }

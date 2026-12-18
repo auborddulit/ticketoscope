@@ -14,6 +14,8 @@ import java.util.Locale
 /** Informations générales de la carte. */
 data class CardInfo(
     val network: String?,
+    /** Nom du réseau quand on le connaît (hors Île-de-France, traitée à part). */
+    val networkName: String?,
     val isIleDeFrance: Boolean,
     val validUntil: LocalDate?,
     val chipNumber: String?,
@@ -73,7 +75,17 @@ class CardSummary(
     val rawFiles: List<RawFile>,
     val selectResponse: ByteArray?,
     val apduLog: List<String>,
+    /** La lecture d'origine, pour pouvoir en tirer une version anonymisée. */
+    val dump: CardDump,
 ) {
+    /** Comme [asText], mais sans identifiant de carte ni de porteur (voir [Anonymizer]). */
+    fun anonymizedText(r: Resources): String {
+        val anonymous = Anonymizer.anonymize(dump)
+        val body = CardAnalyzer.analyze(anonymous.dump, r).asText(r)
+        val unknown = if (anonymous.unknownContracts > 0) r.getString(R.string.anon_unknown, anonymous.unknownContracts) + "\n" else ""
+        return r.getString(R.string.anon_header) + "\n" + unknown + "\n" + body
+    }
+
     /** Version texte complète, pour copier ou partager, dans la langue de l'app. */
     fun asText(r: Resources): String = buildString {
         val date = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -148,6 +160,7 @@ object CardAnalyzer {
             },
             selectResponse = dump.selectResponse,
             apduLog = dump.apduLog,
+            dump = dump,
         )
     }
 
@@ -157,10 +170,12 @@ object CardAnalyzer {
         val env = dump.records(CalypsoFiles.ENVIRONMENT).firstOrNull()?.let { En1545Parser.parse(Intercode.ENVIRONMENT, it) }
         val networkId = env?.get("EnvNetworkId")
         val networkHex = networkId?.let { "%06X".format(it) }
-        val idf = networkHex == "250901"
+        val idf = networkId == FrenchNetworks.NAVIGO
+        val knownName = networkId?.let { FrenchNetworks.name(it) }?.takeIf { !idf }
         val serial = serialFromFci(dump.selectResponse)
         return CardInfo(
-            network = networkHex?.let { if (idf) r.getString(R.string.network_idf, it) else it },
+            network = networkHex?.let { if (idf) r.getString(R.string.network_idf, it) else if (knownName != null) "$knownName ($it)" else it },
+            networkName = knownName,
             isIleDeFrance = idf,
             validUntil = env?.get("EnvApplicationValidityEndDate")?.let { En1545Parser.date(it) },
             chipNumber = serial?.let { s -> s.takeLast(4).fold(0L) { acc, b -> (acc shl 8) or (b.toLong() and 0xFF) }.toString() },

@@ -400,6 +400,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             addView(tabs(s))
             if (s.tab == 0) summaryTab(this, s.summary) else rawTab(this, s.summary)
             addView(ui.matchWidth(ui.primaryButton(getString(R.string.copy_all), R.drawable.ic_copy) { copy(text) }, 24))
+            addView(ui.matchWidth(ui.outlinedButton(getString(R.string.share_anonymous), R.drawable.ic_share) {
+                share(s.summary.anonymizedText(resources))
+            }, 12))
         }
         return page(top, content)
     }
@@ -420,7 +423,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             addView(ui.vertical(4).apply {
                 addView(ui.text(subtitle, 13f, ui.p.onContainer).apply { alpha = 0.85f; letterSpacing = 0.03f })
                 addView(ui.text(
-                    getString(if (!summary.recognized) R.string.unknown_title else if (info.isIleDeFrance) R.string.card_navigo else R.string.card_transit),
+                    when {
+                        !summary.recognized -> getString(R.string.unknown_title)
+                        info.isIleDeFrance -> getString(R.string.card_navigo)
+                        info.networkName != null -> info.networkName
+                        else -> getString(R.string.card_transit)
+                    },
                     26f, ui.p.onContainer, bold = true,
                 ))
             })

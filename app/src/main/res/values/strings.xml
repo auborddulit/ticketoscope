@@ -135,4 +135,7 @@
         <item quantity="one">%d ticket left</item>
         <item quantity="other">%d tickets left</item>
     </plurals>
+    <string name="share_anonymous">Share without personal data</string>
+    <string name="anon_header">== Anonymized export ==\nErased: NFC ID, chip serial number, contract serial and customer numbers, validation IDs, signatures, raw responses in the exchange log.\nKept (useful for decoding): network, dates, tickets, prices, counters, lines and places of the trips.</string>
+    <string name="anon_unknown">Warning: %d contract(s) with an unknown structure could not be cleaned and are kept as is.</string>
 </resources>
