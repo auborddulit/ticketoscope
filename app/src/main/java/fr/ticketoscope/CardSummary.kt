@@ -73,7 +73,17 @@ class CardSummary(
     val rawFiles: List<RawFile>,
     val selectResponse: ByteArray?,
     val apduLog: List<String>,
+    /** La lecture d'origine, pour pouvoir en tirer une version anonymisée. */
+    val dump: CardDump,
 ) {
+    /** Comme [asText], mais sans identifiant de carte ni de porteur (voir [Anonymizer]). */
+    fun anonymizedText(r: Resources): String {
+        val anonymous = Anonymizer.anonymize(dump)
+        val body = CardAnalyzer.analyze(anonymous.dump, r).asText(r)
+        val unknown = if (anonymous.unknownContracts > 0) r.getString(R.string.anon_unknown, anonymous.unknownContracts) + "\n" else ""
+        return r.getString(R.string.anon_header) + "\n" + unknown + "\n" + body
+    }
+
     /** Version texte complète, pour copier ou partager, dans la langue de l'app. */
     fun asText(r: Resources): String = buildString {
         val date = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -148,6 +158,7 @@ object CardAnalyzer {
             },
             selectResponse = dump.selectResponse,
             apduLog = dump.apduLog,
+            dump = dump,
         )
     }
 

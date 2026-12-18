@@ -400,6 +400,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             addView(tabs(s))
             if (s.tab == 0) summaryTab(this, s.summary) else rawTab(this, s.summary)
             addView(ui.matchWidth(ui.primaryButton(getString(R.string.copy_all), R.drawable.ic_copy) { copy(text) }, 24))
+            addView(ui.matchWidth(ui.outlinedButton(getString(R.string.share_anonymous), R.drawable.ic_share) {
+                share(s.summary.anonymizedText(resources))
+            }, 12))
         }
         return page(top, content)
     }

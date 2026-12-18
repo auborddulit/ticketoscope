@@ -130,4 +130,7 @@
         <item quantity="one">%d ticket restant</item>
         <item quantity="other">%d tickets restants</item>
     </plurals>
+    <string name="share_anonymous">Partager sans données personnelles</string>
+    <string name="anon_header">== Export anonymisé ==\nEffacés : identifiant NFC, numéro de série de la puce, numéros de série et de client des contrats, identifiants des validations, signatures, réponses brutes du journal d\'échanges.\nConservés (utiles pour le décodage) : réseau, dates, titres, prix, compteurs, lignes et lieux des trajets.</string>
+    <string name="anon_unknown">Attention : %d contrat(s) de structure inconnue n\'ont pas pu être nettoyés et sont gardés tels quels.</string>
 </resources>
