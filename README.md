@@ -2,6 +2,8 @@
 
 # Ticketoscope
 
+*Ce que ta carte sait.* — *What your card knows.*
+
 Petite application Android libre pour **lire le contenu d'une carte Navigo Easy** (et plus largement des cartes de transport Calypso / Intercode) avec le NFC du téléphone.
 
 Elle affiche :
@@ -11,7 +13,9 @@ Elle affiche :
 - **les derniers trajets** : date, heure, mode (métro, bus, RER…), opérateur, ligne, lieu ;
 - **les données brutes** : tous les octets lus et les échanges avec la carte, à copier ou partager.
 
-Elle garde la dernière lecture pour la revoir plus tard. Dans les **Réglages**, tu choisis le thème (clair, sombre ou comme le téléphone) et la couleur d'accent : une des cinq proposées, ou celle du téléphone (Material You, Android 12 et plus).
+Elle garde la dernière lecture pour la revoir plus tard. Dans les **Réglages**, tu choisis le thème (Système, Clair ou Sombre), la couleur d'accent (celle du téléphone, à partir d'Android 12, ou une des six du kit) et, à partir d'Android 13, la langue (français ou anglais).
+
+Son look suit le [kit graphisme](https://github.com/auborddulit/kit-graphisme-app) commun à mes apps (sous-module `kit-graphisme-app/`) ; les maquettes validées sont dans [`docs/maquettes/`](docs/maquettes/).
 
 L'application est **en lecture seule** (elle n'écrit jamais sur la carte), n'a **pas accès à Internet** et ne demande que la permission NFC. Elle fonctionne sans services Google, donc parfaitement sur CalyxOS.
 
@@ -52,7 +56,8 @@ Touche **Copier toutes les données** et garde le texte : il contient tout ce qu
 | `app/src/main/java/fr/ticketoscope/CalypsoReader.kt` | Les commandes envoyées à la carte (SELECT, READ RECORD) et la sauvegarde de la dernière lecture |
 | `app/src/main/java/fr/ticketoscope/En1545.kt` | Le décodage bit à bit et les structures Intercode |
 | `app/src/main/java/fr/ticketoscope/CardSummary.kt` | La traduction des données en titres, trajets et infos de carte |
-| `app/src/main/java/fr/ticketoscope/Theme.kt` | Le thème, les couleurs d'accent et les réglages |
+| `app/src/main/java/fr/ticketoscope/Theme.kt` | Le thème, les couleurs d'accent (kit graphisme), la langue et les réglages |
+| `app/src/main/res/values/strings.xml`, `values-fr/` | Les textes, en anglais et en français |
 | `app/src/main/java/fr/ticketoscope/Ui.kt`, `Illustration.kt` | Les briques de l'interface et les illustrations |
 | `.github/workflows/build.yml` | La compilation et la signature automatiques sur GitHub |
 
@@ -62,7 +67,7 @@ Pour aller plus loin, le projet libre [Metrodroid](https://github.com/metrodroid
 
 ## Icône
 
-L'icône suit le style [Arcticons](https://github.com/Arcticons-Team/Arcticons) : traits blancs d'épaisseur constante sur une grille de 48 px, sans remplissage. Le fichier source est `icon/arcticons/ticketoscope.svg`, prêt à être proposé au pack Arcticons. Sur Android, elle sert aussi d'icône monochrome pour les icônes à thème.
+L'icône suit le style [Arcticons](https://github.com/Arcticons-Team/Arcticons) : traits blancs d'épaisseur constante sur une grille de 48 px, sans remplissage. Le fichier source est `branding/arcticons/ticketoscope.svg`, prêt à être proposé au pack Arcticons. Sur Android, elle sert aussi d'icône monochrome pour les icônes à thème.
 
 ---
 

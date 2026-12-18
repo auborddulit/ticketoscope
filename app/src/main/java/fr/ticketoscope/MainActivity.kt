@@ -30,13 +30,13 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import io.github.auborddulit.kit.base.R as KitR
 
 class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
@@ -50,13 +50,18 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         data class Unknown(val summary: CardSummary) : Screen
         data class Result(val summary: CardSummary, val readAt: Long, val tab: Int) : Screen
         data object Settings : Screen
+        data object About : Screen
     }
+
+    /** Écrans des réglages (ouverts par-dessus l'écran en cours, qu'on retrouve en revenant). */
+    private val Screen.isSettings: Boolean get() = this == Screen.Settings || this == Screen.About
 
     private lateinit var prefs: Prefs
     private lateinit var ui: Ui
     private var nfc: NfcAdapter? = null
     private var screen: Screen = Screen.Waiting
     private var beforeSettings: Screen = Screen.Waiting
+    private var frame: FrameLayout? = null
 
     private val nfcStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = refreshNfcState()
@@ -66,6 +71,15 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         nfc = NfcAdapter.getDefaultAdapter(this)
+        render()
+    }
+
+    /**
+     * Langue ou mode clair / sombre du téléphone changés : on redessine l'écran en cours, sans perdre la lecture
+     * affichée (l'activité gère elle-même ces changements, voir le manifeste).
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
         render()
     }
 
@@ -93,7 +107,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             adapter == null -> show(Screen.NoNfc)
             !adapter.isEnabled -> {
                 adapter.disableReaderMode(this)
-                if (screen != Screen.Settings) show(Screen.NfcOff)
+                if (!screen.isSettings) show(Screen.NfcOff)
             }
             else -> {
                 if (screen == Screen.NfcOff || screen == Screen.NoNfc) show(Screen.Waiting)
@@ -113,6 +127,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     override fun onBackPressed() {
         when (screen) {
             Screen.Settings -> show(beforeSettings)
+            Screen.About -> show(Screen.Settings)
             is Screen.Result, is Screen.Unknown, is Screen.Failure -> show(Screen.Waiting)
             else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
@@ -125,7 +140,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         val techs = tag.techList.map { it.substringAfterLast('.') }
         val isoDep = IsoDep.get(tag)
         if (isoDep == null) {
-            val summary = CardAnalyzer.analyze(CardDump(tag.id, null, null, emptyMap(), emptyList(), techs))
+            val summary = CardAnalyzer.analyze(CardDump(tag.id, null, null, emptyMap(), emptyList(), techs), resources)
             runOnUiThread { show(Screen.Unknown(summary)) }
             return
         }
@@ -135,17 +150,17 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             isoDep.timeout = 3000
             val dump = CalypsoReader { command -> isoDep.transceive(command) }
                 .readAll(tag.id, techs) { step -> runOnUiThread { if (screen is Screen.Reading) show(Screen.Reading(step)) } }
-            val summary = CardAnalyzer.analyze(dump)
+            val summary = CardAnalyzer.analyze(dump, resources)
             val now = System.currentTimeMillis()
             if (summary.recognized) prefs.saveLastRead(dump, now)
             runOnUiThread { show(if (summary.recognized) Screen.Result(summary, now, 0) else Screen.Unknown(summary)) }
         } catch (e: TagLostException) {
             runOnUiThread {
-                show(Screen.Failure("Carte retirée trop tôt", "Repose-la : Ticketoscope attend déjà la prochaine lecture."))
+                show(Screen.Failure(getString(R.string.fail_removed_title), getString(R.string.fail_removed_text)))
             }
         } catch (e: IOException) {
             runOnUiThread {
-                show(Screen.Failure("Lecture impossible", "La carte n'a pas répondu (${e.message ?: e.javaClass.simpleName}). Repose-la pour réessayer."))
+                show(Screen.Failure(getString(R.string.fail_read_title), getString(R.string.fail_read_text, e.message ?: e.javaClass.simpleName)))
             }
         } finally {
             try {
@@ -159,7 +174,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ---------- Affichage ----------
 
     private fun show(next: Screen) {
-        if (next != Screen.Settings && screen != Screen.Settings) beforeSettings = next
+        if (!next.isSettings && !screen.isSettings) beforeSettings = next
         screen = next
         render()
     }
@@ -177,9 +192,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             is Screen.Unknown -> unknownScreen(s.summary)
             is Screen.Result -> resultScreen(s)
             Screen.Settings -> settingsScreen()
+            Screen.About -> aboutScreen()
         }
         root.setBackgroundColor(palette.background)
-        setContentView(root)
+        // Un cadre autour de l'écran, pour poser les bandeaux par-dessus
+        frame = FrameLayout(this).apply { addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+        setContentView(frame)
     }
 
     @Suppress("DEPRECATION")
@@ -223,22 +241,19 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             extras.forEach { addView(it) }
         }
 
-    private fun appBar(): View = ui.topBar(
-        "Ticketoscope", null,
-        ui.iconButton(R.drawable.ic_settings, "Réglages") { show(Screen.Settings) },
-    )
+    private fun appBar(): View = ui.homeBar { show(Screen.Settings) }
 
     // ---------- 1. Attente ----------
 
     private fun waitingScreen(): View {
         val chips = ui.horizontal(8).apply {
-            addView(ui.chip("Lecture seule"))
-            addView(ui.chip("Sans Internet"))
+            addView(ui.chip(getString(R.string.chip_read_only)))
+            addView(ui.chip(getString(R.string.chip_offline)))
         }
         val content = messageContent(
             Illustration.Kind.WAITING,
-            "Pose ta carte au dos du téléphone",
-            "Navigo Easy ou autre carte Calypso. Garde-la immobile 1 à 2 secondes, près de l'appareil photo.",
+            getString(R.string.waiting_title),
+            getString(R.string.waiting_text),
             chips,
         )
         val last = prefs.lastRead()
@@ -255,10 +270,10 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     })
                 })
                 addView(ui.weight(ui.vertical().apply {
-                    addView(ui.text("Dernière lecture", 15f, bold = true))
-                    addView(ui.text(relative(toLocal(time), " à "), 14f, ui.p.textSecondary))
+                    addView(ui.text(getString(R.string.last_read), 15f, bold = true))
+                    addView(ui.text(relative(toLocal(time)), 14f, ui.p.textSecondary))
                 }))
-                addView(ui.tonalPill("Revoir") { show(Screen.Result(CardAnalyzer.analyze(dump), time, 0)) })
+                addView(ui.tonalPill(getString(R.string.see_again)) { show(Screen.Result(CardAnalyzer.analyze(dump, resources), time, 0)) })
                 ui.matchWidth(this, 0, 16)
                 (layoutParams as LinearLayout.LayoutParams).bottomMargin = ui.dp(24)
             }
@@ -269,7 +284,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ---------- 2. Lecture ----------
 
     private fun readingScreen(step: Int): View {
-        val labels = listOf("Carte de transport détectée", "Derniers trajets", "Titres chargés", "Compteurs")
+        val labels = listOf(R.string.step_detected, R.string.step_trips, R.string.step_tickets, R.string.step_counters).map { getString(it) }
         val steps = ui.card(14).apply {
             labels.forEachIndexed { index, label ->
                 val done = step > index
@@ -292,27 +307,27 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         }
         ui.matchWidth(steps)
         return page(
-            ui.topBar("Ticketoscope", null),
-            messageContent(Illustration.Kind.READING, "Lecture en cours…", "Ne bouge pas la carte.", steps),
+            ui.homeBar { show(Screen.Settings) },
+            messageContent(Illustration.Kind.READING, getString(R.string.reading_title), getString(R.string.reading_text), steps),
         )
     }
 
     // ---------- 3. NFC ----------
 
     private fun nfcOffScreen(): View {
-        val button = ui.primaryButton("Activer le NFC", R.drawable.ic_settings) {
+        val button = ui.primaryButton(getString(R.string.nfc_enable), R.drawable.ic_settings) {
             startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
         }
         ui.matchWidth(button)
         val hint = ui.text(
-            "Ou : Paramètres › Appareils connectés › Préférences de connexion › NFC",
+            getString(R.string.nfc_hint),
             14f, ui.p.textSecondary, center = true,
         )
         return page(
             appBar(),
             messageContent(
-                Illustration.Kind.NFC_OFF, "Le NFC est désactivé",
-                "Ticketoscope a besoin du NFC pour lire ta carte. Active-le, puis reviens ici.", button, hint,
+                Illustration.Kind.NFC_OFF, getString(R.string.nfc_off_title),
+                getString(R.string.nfc_off_text), button, hint,
             ),
         )
     }
@@ -320,8 +335,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     private fun noNfcScreen(): View = page(
         appBar(),
         messageContent(
-            Illustration.Kind.NFC_OFF, "Pas de NFC",
-            "Ce téléphone n'a pas de puce NFC : Ticketoscope ne peut pas lire de carte avec.",
+            Illustration.Kind.NFC_OFF, getString(R.string.no_nfc_title),
+            getString(R.string.no_nfc_text),
         ),
     )
 
@@ -330,9 +345,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     private fun failureScreen(s: Screen.Failure): View {
         val tips = ui.card(14).apply {
             listOf(
-                R.drawable.ic_clock to "Laisse la carte posée 2 secondes, sans la faire glisser.",
-                R.drawable.ic_phone to "Vise le haut du dos du téléphone, près de l'appareil photo.",
-                R.drawable.ic_case to "Une coque épaisse peut gêner : essaie sans.",
+                R.drawable.ic_clock to getString(R.string.tip_hold),
+                R.drawable.ic_phone to getString(R.string.tip_aim),
+                R.drawable.ic_case to getString(R.string.tip_case),
             ).forEach { (icon, label) ->
                 addView(ui.horizontal(12).apply {
                     gravity = Gravity.TOP
@@ -349,9 +364,9 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
 
     private fun unknownScreen(summary: CardSummary): View {
         val info = ui.card(10).apply {
-            addView(infoRow("Technologie", summary.techs.joinToString(", ").ifEmpty { "?" }, mono = false))
-            addView(infoRow("Identifiant NFC", summary.info.nfcId?.chunked(4)?.joinToString(" ") ?: "?", mono = true))
-            addView(ui.matchWidth(ui.outlinedButton("Voir les données brutes", R.drawable.ic_code) {
+            addView(infoRow(getString(R.string.info_tech), summary.techs.joinToString(", ").ifEmpty { "?" }, mono = false))
+            addView(infoRow(getString(R.string.info_nfc_id), summary.info.nfcId?.chunked(4)?.joinToString(" ") ?: "?", mono = true))
+            addView(ui.matchWidth(ui.outlinedButton(getString(R.string.see_raw), R.drawable.ic_code) {
                 show(Screen.Result(summary, System.currentTimeMillis(), 1))
             }, 6))
         }
@@ -359,8 +374,8 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         return page(
             appBar(),
             messageContent(
-                Illustration.Kind.UNKNOWN, "Carte non reconnue",
-                "Ce n'est pas une carte de transport Calypso. Carte bancaire, badge d'immeuble ou carte d'un autre réseau ?",
+                Illustration.Kind.UNKNOWN, getString(R.string.unknown_title),
+                getString(R.string.unknown_text),
                 info,
             ),
         )
@@ -374,91 +389,79 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ---------- 6 et 7. Résultat ----------
 
     private fun resultScreen(s: Screen.Result): View {
-        val text = s.summary.asText()
+        val text = s.summary.asText(resources)
         val top = ui.topBar(
-            "Ma carte", { show(Screen.Waiting) },
-            ui.iconButton(R.drawable.ic_copy, "Copier toutes les données") { copy(text) },
-            ui.iconButton(R.drawable.ic_share, "Partager") { share(text) },
+            getString(R.string.my_card), { show(Screen.Waiting) },
+            ui.iconButton(R.drawable.ic_copy, getString(R.string.copy_all), ui.p.text) { copy(text) },
+            ui.iconButton(R.drawable.ic_share, getString(R.string.share), ui.p.text) { share(text) },
         )
         val content = ui.vertical().apply {
             setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(24))
             addView(tabs(s))
             if (s.tab == 0) summaryTab(this, s.summary) else rawTab(this, s.summary)
-            addView(ui.matchWidth(ui.primaryButton("Copier toutes les données", R.drawable.ic_copy) { copy(text) }, 24))
+            addView(ui.matchWidth(ui.primaryButton(getString(R.string.copy_all), R.drawable.ic_copy) { copy(text) }, 24))
         }
         return page(top, content)
     }
 
-    private fun tabs(s: Screen.Result): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        background = ui.rounded(0, 22, ui.p.outline)
-        clipToOutline = true
-        listOf("Résumé", "Données brutes").forEachIndexed { index, label ->
-            val selected = index == s.tab
-            addView(ui.horizontal(6).apply {
-                gravity = Gravity.CENTER
-                minimumHeight = ui.dp(42)
-                background = ui.ripple(if (selected) ui.rounded(ui.p.container, 22) else null, 22)
-                if (selected) addView(ui.icon(R.drawable.ic_check, ui.p.onContainer, 16))
-                addView(ui.text(label, 14f, if (selected) ui.p.onContainer else ui.p.textSecondary, bold = true))
-                isClickable = true
-                contentDescription = label
-                setOnClickListener { if (!selected) show(s.copy(tab = index)) }
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
+    /** Les deux parties du résultat, en sélecteur à cases sous l'en-tête (kit graphisme). */
+    private fun tabs(s: Screen.Result): View =
+        ui.segmented(listOf(getString(R.string.tab_summary), getString(R.string.tab_raw)), s.tab) { show(s.copy(tab = it)) }.apply {
+            ui.matchWidth(this)
+            (layoutParams as LinearLayout.LayoutParams).bottomMargin = ui.dp(16)
         }
-        ui.matchWidth(this)
-        (layoutParams as LinearLayout.LayoutParams).bottomMargin = ui.dp(16)
-    }
 
     private fun summaryTab(parent: LinearLayout, summary: CardSummary) {
         val info = summary.info
         parent.addView(ui.vertical(16).apply {
-            background = ui.rounded(ui.p.container, 24)
+            background = ui.rounded(ui.p.container, 16)
             setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(20))
-            val subtitle = if (info.isIleDeFrance) "CARTE CALYPSO · ÎLE-DE-FRANCE" else "CARTE CALYPSO"
+            val subtitle = getString(if (info.isIleDeFrance) R.string.card_calypso_idf else R.string.card_calypso)
             addView(ui.vertical(4).apply {
                 addView(ui.text(subtitle, 13f, ui.p.onContainer).apply { alpha = 0.85f; letterSpacing = 0.03f })
                 addView(ui.text(
-                    if (!summary.recognized) "Carte non reconnue" else if (info.isIleDeFrance) "Carte Navigo" else "Carte de transport",
+                    getString(if (!summary.recognized) R.string.unknown_title else if (info.isIleDeFrance) R.string.card_navigo else R.string.card_transit),
                     26f, ui.p.onContainer, bold = true,
                 ))
             })
             addView(ui.horizontal(12).apply {
-                addView(ui.weight(heroField("Valable jusqu'au", info.validUntil?.format(DATE) ?: "—", mono = false)))
-                addView(ui.weight(heroField("N° de puce", info.chipNumber ?: "—", mono = true)))
+                addView(ui.weight(heroField(getString(R.string.valid_until), info.validUntil?.format(DATE) ?: "—", mono = false)))
+                addView(ui.weight(heroField(getString(R.string.chip_number), info.chipNumber ?: "—", mono = true)))
             })
         })
 
         if (!summary.recognized) return
 
-        parent.addView(ui.sectionTitle("Titres chargés"))
+        parent.addView(ui.sectionTitle(getString(R.string.step_tickets)))
         if (summary.tickets.isEmpty()) {
-            parent.addView(ui.card().apply { addView(ui.text("Aucun titre trouvé sur la carte.", 15f, ui.p.textSecondary)) })
+            parent.addView(ui.card().apply { addView(ui.text(getString(R.string.no_ticket), 15f, ui.p.textSecondary)) })
         }
         summary.tickets.forEachIndexed { i, ticket ->
             parent.addView(ticketCard(ticket).apply { if (i > 0) ui.matchWidth(this, 10) })
         }
 
-        parent.addView(ui.sectionTitle("Derniers trajets"))
+        parent.addView(ui.sectionTitle(getString(R.string.step_trips)))
         parent.addView(ui.vertical().apply {
-            background = ui.rounded(ui.p.surface, 20)
+            background = ui.rounded(ui.p.surface, 16)
             setPadding(0, ui.dp(4), 0, ui.dp(4))
             if (summary.trips.isEmpty()) {
-                addView(ui.text("Aucune validation enregistrée.", 15f, ui.p.textSecondary).apply {
+                addView(ui.text(getString(R.string.no_trip), 15f, ui.p.textSecondary).apply {
                     setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
                 })
             }
             summary.trips.forEachIndexed { i, trip ->
                 if (i > 0) addView(View(context).apply {
-                    setBackgroundColor(ui.p.surfaceVariant)
-                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(1))
+                    setBackgroundColor(ui.p.outline)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(1)).apply {
+                        leftMargin = ui.dp(16)
+                        rightMargin = ui.dp(16)
+                    }
                 })
                 addView(tripRow(trip))
             }
         })
         parent.addView(ui.text(
-            "La carte garde ses dernières validations. Les noms des stations ne sont pas encore affichés.",
+            getString(R.string.trips_note),
             13f, ui.p.textSecondary,
         ).apply { setPadding(ui.dp(8), ui.dp(12), ui.dp(8), 0) })
     }
@@ -479,31 +482,28 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
                     background = ui.rounded(if (empty) ui.p.surfaceVariant else ui.p.primary, 16)
                     layoutParams = LinearLayout.LayoutParams(ui.dp(72), ui.dp(64))
                     addView(ui.text(remaining.toString(), 24f, fg, bold = true, center = true).apply { maxLines = 1 })
-                    addView(ui.text(if (remaining > 1) "restants" else "restant", 11f, fg, center = true).apply { maxLines = 1 })
+                    addView(ui.text(resources.getQuantityString(R.plurals.remaining_label, remaining), 11f, fg, center = true).apply { maxLines = 1 })
                 })
             }
             addView(ui.weight(ui.vertical(2).apply {
                 addView(ui.text(ticket.title, 16f, bold = true))
                 if (remaining != null) {
                     addView(ui.text(
-                        when (remaining) {
-                            0 -> "Carnet vide"
-                            1 -> "1 ticket restant"
-                            else -> "$remaining tickets restants"
-                        },
+                        if (remaining == 0) getString(R.string.book_empty)
+                        else resources.getQuantityString(R.plurals.tickets_left, remaining, remaining),
                         14f, if (remaining == 0) ui.p.textSecondary else ui.p.primary, bold = remaining > 0,
                     ))
                 }
             }))
             if (!ticket.decoded) {
-                addView(ui.text("Non décodé", 12f, ui.p.textSecondary, bold = true).apply {
+                addView(ui.text(getString(R.string.not_decoded), 12f, ui.p.textSecondary, bold = true).apply {
                     background = ui.rounded(ui.p.surfaceVariant, 8)
                     setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4))
                 })
             }
         })
         ticket.details.forEach { line ->
-            val isBytes = line.startsWith("Octets : ")
+            val isBytes = line.startsWith(getString(R.string.bytes, ""))
             addView(ui.text(line, if (isBytes) 12.5f else 14f, ui.p.textSecondary, mono = isBytes))
         }
         ui.matchWidth(this)
@@ -522,29 +522,29 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         addView(ui.iconBadge(icon, ui.p.container, ui.p.onContainer))
         addView(ui.weight(ui.vertical(2).apply {
             addView(ui.horizontal(8).apply {
-                addView(ui.weight(ui.text(trip.title, 16f, bold = true)))
-                addView(ui.text(relative(trip.dateTime, " · "), 14f, ui.p.textSecondary))
+                addView(ui.weight(ui.text(trip.title(resources), 16f, bold = true)))
+                addView(ui.text(relativeShort(trip.dateTime), 14f, ui.p.textSecondary))
             })
-            if (trip.subtitle.isNotEmpty()) addView(ui.text(trip.subtitle, 14f, ui.p.textSecondary))
+            trip.subtitle(resources).takeIf { it.isNotEmpty() }?.let { addView(ui.text(it, 14f, ui.p.textSecondary)) }
         }))
     }
 
     private fun rawTab(parent: LinearLayout, summary: CardSummary) {
         val files = ui.vertical(10)
-        summary.selectResponse?.let { files.addView(rawCard("Réponse de la carte (SELECT)", null, listOf(null to it))) }
+        summary.selectResponse?.let { files.addView(rawCard(getString(R.string.raw_select), null, listOf(null to it))) }
         for (f in summary.rawFiles) {
-            files.addView(rawCard(f.label, f.sfi, f.records.mapIndexed { i, r -> "Enregistrement ${i + 1}" to r }))
+            files.addView(rawCard(f.label, f.sfi, f.records.mapIndexed { i, r -> getString(R.string.raw_record, i + 1) to r }))
         }
         if (summary.rawFiles.isEmpty() && summary.selectResponse == null) {
-            files.addView(ui.card().apply { addView(ui.text("Aucun fichier lu sur cette carte.", 15f, ui.p.textSecondary)) })
+            files.addView(ui.card().apply { addView(ui.text(getString(R.string.no_file), 15f, ui.p.textSecondary)) })
         }
         parent.addView(ui.matchWidth(files))
 
-        parent.addView(ui.sectionTitle("Échanges avec la carte"))
+        parent.addView(ui.sectionTitle(getString(R.string.section_exchanges)))
         parent.addView(ui.vertical().apply {
-            background = ui.rounded(ui.p.surfaceVariant, 20)
+            background = ui.rounded(ui.p.surface, 16)
             setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
-            if (summary.apduLog.isEmpty()) addView(ui.text("Aucun échange.", 13f, ui.p.textSecondary))
+            if (summary.apduLog.isEmpty()) addView(ui.text(getString(R.string.no_exchange), 13f, ui.p.textSecondary))
             for (line in summary.apduLog) {
                 val sent = line.startsWith(">")
                 addView(ui.text(line, 12f, if (sent) ui.p.primary else ui.p.textSecondary, mono = true).apply {
@@ -563,7 +563,7 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             addView(ui.vertical(2).apply {
                 background = ui.rounded(ui.p.hexBackground, 10)
                 setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
-                name?.let { addView(ui.text(if (bytes.isAllZero()) "$it · vide" else it, 12f, ui.p.textSecondary)) }
+                name?.let { addView(ui.text(if (bytes.isAllZero()) getString(R.string.raw_empty, it) else it, 12f, ui.p.textSecondary)) }
                 addView(ui.text(bytes.toHexLines().joinToString("\n"), 12.5f, if (bytes.isAllZero()) ui.p.textSecondary else ui.p.text, mono = true).apply {
                     setTextIsSelectable(true)
                 })
@@ -572,105 +572,118 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
         ui.matchWidth(this)
     }
 
-    // ---------- 8. Réglages ----------
+    // ---------- 8. Réglages (maquette docs/maquettes/tic-03-reglages) ----------
 
     private fun settingsScreen(): View {
-        val p = ui.p
         val content = ui.vertical().apply {
-            setPadding(ui.dp(20), ui.dp(8), ui.dp(20), ui.dp(24))
+            setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(24))
 
-            addView(settingsHeader("Thème"))
-            listOf(
-                ThemeMode.LIGHT to R.drawable.ic_sun,
-                ThemeMode.DARK to R.drawable.ic_moon,
-                ThemeMode.SYSTEM to R.drawable.ic_phone,
-            ).forEach { (mode, icon) ->
-                val selected = prefs.theme == mode
-                addView(ui.horizontal(14).apply {
-                    minimumHeight = ui.dp(52)
-                    background = ui.ripple(null, 12)
-                    addView(ui.icon(if (selected) R.drawable.ic_radio_on else R.drawable.ic_radio_off, if (selected) p.primary else p.textSecondary))
-                    addView(ui.icon(icon, p.textSecondary, 22))
-                    addView(ui.text(mode.label, 16f))
-                    isClickable = true
-                    contentDescription = "Thème ${mode.label}" + if (selected) ", choisi" else ""
-                    setOnClickListener { prefs.theme = mode; render() }
-                })
-            }
-
-            addView(divider())
-            addView(settingsHeader("Couleur d'accent"))
-            val accents = Accent.entries.filter { it != Accent.PHONE || Prefs.dynamicColorAvailable }
-            accents.chunked(3).forEach { row ->
-                addView(ui.horizontal().apply {
-                    setPadding(0, ui.dp(8), 0, ui.dp(8))
-                    row.forEach { accent -> addView(ui.weight(swatch(accent))) }
-                    repeat(3 - row.size) { addView(ui.weight(View(context))) }
-                })
-            }
-            if (Prefs.dynamicColorAvailable) {
+            // Apparence : thème et couleur d'accent
+            addView(ui.sectionTitle(getString(KitR.string.kit_section_apparence)))
+            addView(ui.matchWidth(ui.card(8).apply {
+                addView(ui.text(getString(KitR.string.kit_theme), 16f))
+                addView(ui.matchWidth(ui.segmented(ThemeMode.entries.map { getString(it.label) }, ThemeMode.entries.indexOf(prefs.theme)) {
+                    prefs.theme = ThemeMode.entries[it]
+                    render()
+                }))
+                addView(ui.text(getString(R.string.theme_help), 13f, ui.p.textSecondary))
+                addView(ui.text(getString(KitR.string.kit_accent), 16f).apply { setPadding(0, ui.dp(12), 0, 0) })
+                val accents = Accent.entries.filter { it != Accent.SYSTEM || Prefs.dynamicColorAvailable }
+                    .map { a -> a to if (a == Accent.SYSTEM) null else Palette.accentColors(this@MainActivity, a, ui.p.dark)[0] }
+                addView(ui.matchWidth(ui.swatches(accents, prefs.accent) {
+                    prefs.accent = it
+                    render()
+                }))
                 addView(ui.text(
-                    "« Téléphone » reprend la couleur choisie dans les réglages d'Android (Material You).",
-                    13f, p.textSecondary,
-                ).apply { setPadding(0, ui.dp(8), 0, 0) })
+                    getString(if (Prefs.dynamicColorAvailable) KitR.string.kit_accent_aide_systeme else KitR.string.kit_accent_aide_sans_systeme),
+                    13f, ui.p.textSecondary,
+                ))
+            }))
+
+            // Langue (Android 13 et plus)
+            if (Language.available) {
+                addView(ui.sectionTitle(getString(KitR.string.kit_section_langue)))
+                val values = listOf("", "fr", "en")
+                val labels = listOf(getString(KitR.string.kit_langue_systeme), getString(R.string.language_fr), getString(R.string.language_en))
+                addView(ui.matchWidth(ui.card().apply {
+                    addView(ui.matchWidth(ui.segmented(labels, values.indexOf(Language.current(this@MainActivity)).coerceAtLeast(0)) {
+                        Language.set(this@MainActivity, values[it])
+                    }))
+                }))
             }
 
-            addView(divider())
-            addView(settingsHeader("À propos"))
-            addView(aboutRow("Version", versionName()))
-            addView(aboutRow("Licence", "GPL-3.0"))
-            addView(ui.horizontal(12).apply {
-                minimumHeight = ui.dp(48)
-                background = ui.ripple(null, 12)
-                addView(ui.weight(ui.text("Code source", 16f)))
-                addView(ui.icon(R.drawable.ic_external, p.textSecondary, 20))
-                isClickable = true
-                contentDescription = "Ouvrir le code source"
-                setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL))) }
-            })
+            // L'appli
+            addView(ui.sectionTitle(getString(KitR.string.kit_section_l_appli)))
+            addView(ui.matchWidth(ui.card().apply {
+                setPadding(ui.dp(16), ui.dp(4), ui.dp(8), ui.dp(4))
+                addView(ui.matchWidth(ui.row(getString(KitR.string.kit_a_propos)) { show(Screen.About) }))
+            }))
+            addView(ui.matchWidth(ui.text(getString(R.string.footer, versionName()), 12f, ui.p.textSecondary, center = true).apply {
+                setPadding(0, ui.dp(20), 0, 0)
+            }))
         }
-        return page(ui.topBar("Réglages", { show(beforeSettings) }), content)
+        return page(ui.topBar(getString(KitR.string.kit_reglages), { show(beforeSettings) }), content)
     }
 
-    private fun settingsHeader(label: String): TextView = ui.text(label, 14f, ui.p.primary, bold = true).apply {
-        setPadding(0, ui.dp(16), 0, ui.dp(6))
-    }
+    // ---------- 9. À propos (maquette docs/maquettes/tic-04-a-propos) ----------
 
-    private fun divider(): View = View(this).apply {
-        setBackgroundColor(ui.p.surfaceVariant)
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(1)).apply {
-            topMargin = ui.dp(14)
-        }
-    }
-
-    private fun aboutRow(label: String, value: String): View = ui.horizontal(12).apply {
-        minimumHeight = ui.dp(44)
-        addView(ui.weight(ui.text(label, 16f)))
-        addView(ui.text(value, 15f, ui.p.textSecondary))
-    }
-
-    private fun swatch(accent: Accent): View = ui.vertical(8).apply {
-        gravity = Gravity.CENTER_HORIZONTAL
-        val selected = prefs.accent == accent
-        val color = Palette.accentColors(context, accent, ui.p.dark)[0]
-        val onColor = Palette.accentColors(context, accent, ui.p.dark)[1]
-        addView(FrameLayout(context).apply {
-            background = if (selected) ui.oval(0, ui.p.text, 2) else null
-            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
-            addView(FrameLayout(context).apply {
-                background = ui.oval(color)
-                if (selected) addView(ui.icon(R.drawable.ic_check, onColor, 20).apply {
-                    layoutParams = FrameLayout.LayoutParams(ui.dp(20), ui.dp(20), Gravity.CENTER)
-                })
-                layoutParams = FrameLayout.LayoutParams(ui.dp(40), ui.dp(40))
+    private fun aboutScreen(): View {
+        val content = ui.vertical().apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(24))
+            addView(ui.icon(R.drawable.ic_trait, ui.p.text, 56))
+            addView(TextView(context).apply {
+                text = ui.wordmark()
+                textSize = 30f
+                gravity = Gravity.CENTER_HORIZONTAL
+                contentDescription = getString(R.string.app_name)
             })
-        })
-        addView(ui.text(accent.label, 13f, center = true))
-        background = ui.ripple(null, 16)
-        setPadding(0, ui.dp(6), 0, ui.dp(6))
-        isClickable = true
-        contentDescription = "Couleur ${accent.label}" + if (selected) ", choisie" else ""
-        setOnClickListener { prefs.accent = accent; render() }
+            addView(ui.text(getString(R.string.signature), 14f, ui.p.textSecondary, center = true).apply {
+                setTypeface(typeface, android.graphics.Typeface.ITALIC)
+                setPadding(0, ui.dp(2), 0, ui.dp(20))
+            })
+            addView(ui.matchWidth(ui.card(0).apply {
+                setPadding(ui.dp(16), ui.dp(4), ui.dp(8), ui.dp(4))
+                addView(ui.matchWidth(ui.row(getString(KitR.string.kit_version), versionName())))
+                addView(ui.separator())
+                addView(ui.matchWidth(ui.row(getString(KitR.string.kit_quoi_de_neuf)) { open("$SOURCE_URL/releases") }))
+            }))
+            addView(ui.matchWidth(ui.sectionTitle(getString(KitR.string.kit_envoi_internet))))
+            addView(ui.matchWidth(ui.card(4).apply {
+                addView(ui.text(getString(KitR.string.kit_rien_envoye), 15f))
+                addView(ui.text(getString(R.string.about_permissions), 13f, ui.p.textSecondary))
+            }))
+            addView(ui.matchWidth(ui.card(0).apply {
+                setPadding(ui.dp(16), ui.dp(4), ui.dp(8), ui.dp(4))
+                addView(ui.matchWidth(ui.row(getString(KitR.string.kit_licence), "GPL-3.0") { open(LICENCE_URL) }))
+                addView(ui.separator())
+                addView(ui.matchWidth(ui.row(getString(KitR.string.kit_code_source), "GitHub") { open(SOURCE_URL) }))
+                addView(ui.separator())
+                addView(ui.matchWidth(ui.row(getString(KitR.string.kit_auteur), "auborddulit")))
+                addView(ui.separator())
+                addView(ui.matchWidth(ui.row(getString(KitR.string.kit_bibliotheques), LIBRARIES.size.toString()) { showLibraries() }))
+            }, 24))
+            addView(ui.matchWidth(ui.text(getString(R.string.about_independent), 12f, ui.p.textSecondary, center = true).apply {
+                setPadding(ui.dp(8), ui.dp(16), ui.dp(8), 0)
+            }))
+        }
+        return page(ui.topBar(getString(KitR.string.kit_a_propos), { show(Screen.Settings) }), content)
+    }
+
+    private fun showLibraries() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(KitR.string.kit_bibliotheques)
+            .setMessage(LIBRARIES.joinToString("\n\n") { (name, licence) -> "$name\n$licence" })
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun open(address: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+        } catch (e: android.content.ActivityNotFoundException) {
+            frame?.let { ui.banner(it, address) }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -683,35 +696,45 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
     // ---------- Outils ----------
 
     private fun copy(text: String) {
-        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Ticketoscope", text))
-        Toast.makeText(this, "Copié dans le presse-papiers", Toast.LENGTH_SHORT).show()
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
+        frame?.let { ui.banner(it, getString(R.string.copied)) }
     }
 
     private fun share(text: String) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Lecture Ticketoscope")
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_subject))
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        startActivity(Intent.createChooser(send, "Partager la lecture"))
+        startActivity(Intent.createChooser(send, getString(R.string.share_title)))
     }
 
     private fun toLocal(millis: Long): LocalDateTime =
         LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault())
 
-    /** « Aujourd'hui à 18:42 », « Hier à 08:05 » ou « 03/12/2026 à 19:10 ». */
-    private fun relative(dateTime: LocalDateTime, separator: String): String {
-        val day = when (dateTime.toLocalDate()) {
-            LocalDate.now() -> "Aujourd'hui"
-            LocalDate.now().minusDays(1) -> "Hier"
-            else -> dateTime.format(DATE)
-        }
-        return day + separator + dateTime.format(HOUR)
+    private fun dayName(dateTime: LocalDateTime): String = when (dateTime.toLocalDate()) {
+        LocalDate.now() -> getString(R.string.today)
+        LocalDate.now().minusDays(1) -> getString(R.string.yesterday)
+        else -> dateTime.format(DATE)
     }
+
+    /** « Aujourd'hui à 18:42 », « Hier à 08:05 » ou « 03/12/2026 à 19:10 ». */
+    private fun relative(dateTime: LocalDateTime): String =
+        getString(R.string.day_at_time, dayName(dateTime), dateTime.format(HOUR))
+
+    /** « Aujourd'hui · 18:42 », pour la liste des trajets. */
+    private fun relativeShort(dateTime: LocalDateTime): String = dayName(dateTime) + " · " + dateTime.format(HOUR)
 
     companion object {
         private val DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
         private val HOUR = DateTimeFormatter.ofPattern("HH:mm")
         private const val SOURCE_URL = "https://github.com/auborddulit/ticketoscope"
+        private const val LICENCE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
+
+        /** Ce que l'app contient d'autres projets, avec leur licence. */
+        private val LIBRARIES = listOf(
+            "Kit graphisme (auborddulit)" to "MIT",
+            "Outfit" to "SIL Open Font License 1.1",
+        )
     }
 }
