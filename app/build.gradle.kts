@@ -20,7 +20,7 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = buildNumber
-        versionName = "1.1.$buildNumber"
+        versionName = "1.2.$buildNumber"
     }
 
     signingConfigs {
@@ -48,4 +48,9 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    // Kit graphisme commun : couleurs, police Outfit et textes (ressources seulement)
+    implementation(project(":kit-base"))
 }

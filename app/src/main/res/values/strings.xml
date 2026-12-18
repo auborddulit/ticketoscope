@@ -1,4 +1,138 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Textes de l'app en anglais (langue par défaut). Le français est dans values-fr. -->
 <resources>
     <string name="app_name">Ticketoscope</string>
+    <string name="nom_debut" translatable="false">Ticket</string>
+    <string name="nom_fin" translatable="false">oscope</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="signature">What your card knows.</string>
+    <string name="copy_all">Copy all data</string>
+    <string name="share">Share</string>
+    <string name="copied">Copied to clipboard</string>
+    <string name="share_subject">Ticketoscope reading</string>
+    <string name="share_title">Share the reading</string>
+    <string name="chip_read_only">Read only</string>
+    <string name="chip_offline">No Internet</string>
+    <string name="waiting_title">Place your card on the back of the phone</string>
+    <string name="waiting_text">Navigo Easy or another Calypso card. Hold it still for 1 to 2 seconds, near the camera.</string>
+    <string name="last_read">Last reading</string>
+    <string name="see_again">Open</string>
+    <string name="step_detected">Transit card detected</string>
+    <string name="step_trips">Recent trips</string>
+    <string name="step_tickets">Loaded tickets</string>
+    <string name="step_counters">Counters</string>
+    <string name="reading_title">Reading…</string>
+    <string name="reading_text">Don\'t move the card.</string>
+    <string name="nfc_enable">Turn on NFC</string>
+    <string name="nfc_hint">Or: Settings › Connected devices › Connection preferences › NFC</string>
+    <string name="nfc_off_title">NFC is off</string>
+    <string name="nfc_off_text">Ticketoscope needs NFC to read your card. Turn it on, then come back here.</string>
+    <string name="no_nfc_title">No NFC</string>
+    <string name="no_nfc_text">This phone has no NFC chip: Ticketoscope can\'t read cards with it.</string>
+    <string name="tip_hold">Leave the card in place for 2 seconds, without sliding it.</string>
+    <string name="tip_aim">Aim at the top of the back of the phone, near the camera.</string>
+    <string name="tip_case">A thick case can get in the way: try without it.</string>
+    <string name="fail_removed_title">Card removed too soon</string>
+    <string name="fail_removed_text">Place it again: Ticketoscope is already waiting for the next reading.</string>
+    <string name="fail_read_title">Can\'t read the card</string>
+    <string name="fail_read_text">The card didn\'t answer (%1$s). Place it again to retry.</string>
+    <string name="info_tech">Technology</string>
+    <string name="info_nfc_id">NFC ID</string>
+    <string name="see_raw">See raw data</string>
+    <string name="unknown_title">Card not recognized</string>
+    <string name="unknown_text">This isn\'t a Calypso transit card. A bank card, a building badge or a card from another network?</string>
+    <string name="my_card">My card</string>
+    <string name="tab_summary">Summary</string>
+    <string name="tab_raw">Raw data</string>
+    <string name="card_calypso">CALYPSO CARD</string>
+    <string name="card_calypso_idf">CALYPSO CARD · ÎLE-DE-FRANCE</string>
+    <string name="card_navigo">Navigo card</string>
+    <string name="card_transit">Transit card</string>
+    <string name="valid_until">Valid until</string>
+    <string name="chip_number">Chip no.</string>
+    <string name="no_ticket">No ticket found on the card.</string>
+    <string name="no_trip">No validation recorded.</string>
+    <string name="trips_note">The card keeps its latest validations. Station names aren\'t shown yet.</string>
+    <string name="book_empty">Book empty</string>
+    <string name="not_decoded">Not decoded</string>
+    <string name="raw_select">Card response (SELECT)</string>
+    <string name="raw_record">Record %1$d</string>
+    <string name="raw_empty">%1$s · empty</string>
+    <string name="no_file">No file read on this card.</string>
+    <string name="section_exchanges">Exchanges with the card</string>
+    <string name="no_exchange">No exchange.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="day_at_time">%1$s at %2$s</string>
+    <string name="theme_help">“System” follows your phone’s light or dark mode.</string>
+    <string name="footer">Ticketoscope %1$s · GPL-3.0</string>
+    <string name="about_permissions">It only asks for the NFC permission, read only.</string>
+    <string name="about_independent">Independent project, not affiliated with Île-de-France Mobilités, RATP or SNCF.</string>
+    <string name="mode_bus">Bus</string>
+    <string name="mode_intercity_bus">Intercity bus</string>
+    <string name="mode_metro">Metro</string>
+    <string name="mode_tram">Tram</string>
+    <string name="mode_train">Train / RER</string>
+    <string name="mode_parking">Parking</string>
+    <string name="mode_other">Transit</string>
+    <string name="trip_line">%1$s · line %2$s</string>
+    <string name="trip_route">line no. %1$s</string>
+    <string name="trip_location">place no. %1$s</string>
+    <string name="trip_vehicle">vehicle no. %1$s</string>
+    <string name="event_validation">validation</string>
+    <string name="event_exit">exit</string>
+    <string name="event_validation_10">validation (type 10)</string>
+    <string name="event_transfer">transfer validation</string>
+    <string name="event_transfer_exit">transfer exit</string>
+    <string name="event_other">event %1$d</string>
+    <string name="provider_other">operator no. %1$d</string>
+    <string name="network_idf">Île-de-France (%1$s)</string>
+    <string name="tariff_code">Tariff code %1$s</string>
+    <string name="structure_undecoded">Structure %1$s not decoded yet.</string>
+    <string name="bytes">Bytes: %1$s</string>
+    <string name="counter">Counter: %1$s</string>
+    <string name="ticket_n">Ticket %1$d</string>
+    <string name="bought_on">Bought on %1$s</string>
+    <string name="price">Price: %1$s</string>
+    <string name="valid_until_date">Valid until %1$s</string>
+    <string name="zones">Zones: %1$s</string>
+    <string name="zones_range">%1$d to %2$d</string>
+    <string name="last_used">Last ticket started on %1$s around %2$s</string>
+    <string name="incomplete">(incomplete decoding: %1$s)</string>
+    <string name="tickets_code">Tickets (code %1$s)</string>
+    <string name="tariff_tplus">t+ ticket book</string>
+    <string name="tariff_mtr">Metro-Train-RER tickets</string>
+    <string name="txt_card">== Card ==</string>
+    <string name="txt_unknown">Card not recognized (no Calypso application)</string>
+    <string name="txt_network">Network: %1$s</string>
+    <string name="txt_valid">Valid until: %1$s</string>
+    <string name="txt_serial">Chip serial number: %1$s (%2$s)</string>
+    <string name="txt_nfc">NFC ID: %1$s</string>
+    <string name="txt_techs">Technologies: %1$s</string>
+    <string name="txt_app">Application: %1$s</string>
+    <string name="txt_tickets">== Loaded tickets ==</string>
+    <string name="txt_no_ticket">No ticket found.</string>
+    <string name="txt_left">tickets left: %1$d</string>
+    <string name="txt_trips">== Recent trips ==</string>
+    <string name="txt_raw">== Raw data ==</string>
+    <string name="txt_select">SELECT response: %1$s</string>
+    <string name="txt_record">%1$s (SFI %2$s) rec. %3$d: %4$s</string>
+    <string name="txt_exchanges">== Exchanges with the card ==</string>
+    <string name="file_icc">ICC (chip)</string>
+    <string name="file_env">Environment</string>
+    <string name="file_events">Validation log</string>
+    <string name="file_contracts">Contracts</string>
+    <string name="file_counters">Counters</string>
+    <string name="file_special">Special events</string>
+    <string name="file_contract_list">Contract list</string>
+    <string name="file_contract_counter">Contract %1$d counter</string>
+    <plurals name="remaining_label">
+        <item quantity="one">left</item>
+        <item quantity="other">left</item>
+    </plurals>
+    <plurals name="tickets_left">
+        <item quantity="one">%d ticket left</item>
+        <item quantity="other">%d tickets left</item>
+    </plurals>
 </resources>

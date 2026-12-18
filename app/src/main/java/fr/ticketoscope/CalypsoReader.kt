@@ -10,18 +10,21 @@ fun interface ApduChannel {
     fun transceive(command: ByteArray): ByteArray
 }
 
-/** Un fichier Calypso, lu par son SFI (« Short File Identifier »). */
-data class FileDef(val key: String, val label: String, val sfi: Int, val maxRecords: Int)
+/**
+ * Un fichier Calypso, lu par son SFI (« Short File Identifier »). [label] : son nom à l'écran (texte de l'app),
+ * avec [labelArg] s'il en faut un (numéro du contrat).
+ */
+data class FileDef(val key: String, val label: Int, val sfi: Int, val maxRecords: Int, val labelArg: Int? = null)
 
 object CalypsoFiles {
-    val ICC = FileDef("icc", "ICC (puce)", 0x02, 1)
-    val ENVIRONMENT = FileDef("env", "Environnement", 0x07, 1)
-    val EVENTS = FileDef("events", "Journal des validations", 0x08, 3)
-    val CONTRACTS = FileDef("contracts", "Contrats", 0x09, 4)
-    val COUNTERS = FileDef("counters", "Compteurs", 0x19, 1)
-    val SPECIAL_EVENTS = FileDef("special", "Événements spéciaux", 0x1D, 3)
-    val CONTRACT_LIST = FileDef("contractList", "Liste des contrats", 0x1E, 1)
-    val CONTRACT_COUNTERS = (1..4).map { FileDef("counter$it", "Compteur du contrat $it", 0x09 + it, 1) }
+    val ICC = FileDef("icc", R.string.file_icc, 0x02, 1)
+    val ENVIRONMENT = FileDef("env", R.string.file_env, 0x07, 1)
+    val EVENTS = FileDef("events", R.string.file_events, 0x08, 3)
+    val CONTRACTS = FileDef("contracts", R.string.file_contracts, 0x09, 4)
+    val COUNTERS = FileDef("counters", R.string.file_counters, 0x19, 1)
+    val SPECIAL_EVENTS = FileDef("special", R.string.file_special, 0x1D, 3)
+    val CONTRACT_LIST = FileDef("contractList", R.string.file_contract_list, 0x1E, 1)
+    val CONTRACT_COUNTERS = (1..4).map { FileDef("counter$it", R.string.file_contract_counter, 0x09 + it, 1, it) }
 
     /** Fichiers lus, par étape de lecture (l'écran « Lecture en cours » affiche ces étapes). */
     val TRIP_FILES = listOf(ICC, ENVIRONMENT, EVENTS, SPECIAL_EVENTS)
