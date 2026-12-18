@@ -28,7 +28,7 @@ L'application est **en lecture seule** (elle n'écrit jamais sur la carte), n'a 
 GitHub compile l'application à chaque envoi de code (onglet **Actions**, 3 à 5 minutes), puis la publie dans **Releases**.
 
 1. Sur le téléphone, ouvre la page du dépôt, puis **Releases** → la dernière version.
-2. Touche `ticketoscope.apk` pour le télécharger.
+2. Touche `Ticketoscope.apk` pour le télécharger.
 3. Ouvre le fichier téléchargé. Android demande d'autoriser ton navigateur à installer des applications : accepte, puis **Installer**.
 4. Active le NFC si besoin (l'app te propose un bouton), ouvre **Ticketoscope** et pose ta carte **au dos du téléphone**, près de l'appareil photo, sans bouger pendant 1 à 2 secondes.
 

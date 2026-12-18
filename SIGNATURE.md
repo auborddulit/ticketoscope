@@ -85,7 +85,7 @@ Compare l'empreinte SHA-256 de ta clé avec celle de l'APK :
 
 ```bash
 keytool -list -v -keystore ~/monfichier.jks -alias TON_ALIAS | grep SHA256
-keytool -printcert -jarfile ticketoscope.apk | grep SHA256
+keytool -printcert -jarfile Ticketoscope.apk | grep SHA256
 ```
 
 Les deux empreintes doivent être identiques.
