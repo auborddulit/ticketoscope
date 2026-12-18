@@ -36,6 +36,44 @@ Sans ces secrets, GitHub produit une version **de test**, signée avec une clé 
 
 ---
 
+## Quelles cartes peut-on lire ?
+
+Ticketoscope ne lit que les cartes **Calypso** (norme ISO 14443-B, lue en `IsoDep`). Une carte Calypso d'un autre réseau est lue en brut ; le décodage (réseau, titres, validations) suit le format Intercode / EN 1545, et il n'est vérifié que sur Navigo Easy.
+
+Légende : ✅ testé · 🟡 probable (Calypso, mais pas testé) · ❌ pas géré · ❓ pas vérifié.
+
+### Cartes de transport en France
+
+| Carte | Technologie | État |
+|---|---|---|
+| Navigo Easy, Navigo (Île-de-France) | Calypso / Intercode | ✅ Navigo Easy |
+| Korrigo (Bretagne), OùRA (Rhône-Alpes), TaM (Montpellier), Envibus (Sophia-Antipolis), TransGironde | Calypso / Intercode | 🟡 |
+| Strasbourg, SNCF (interopérabilité nationale) | Calypso | 🟡 |
+| Autres réseaux (Lille, Toulouse…) | Inconnue | ❓ |
+
+### Autres cartes à puce en France
+
+| Carte | État |
+|---|---|
+| Carte Vitale | ❌ puce à contact, pas de NFC |
+| Carte bancaire sans contact (EMV) | ❌ pas gérée, volontairement (données de paiement) |
+| Carte d'identité (CNIe), passeport biométrique | ❌ autre protocole (ICAO 9303) ; voir l'appli France Identité |
+| Badges et cartes Mifare Classic ou DESFire | ❌ le Classic demande des clés |
+
+### Europe de l'Ouest
+
+| Carte | Technologie | État |
+|---|---|---|
+| Mobib (Bruxelles) | Calypso | 🟡 |
+| Lisboa Viva (Portugal) | Calypso | 🟡 |
+| Venezia Unica, Carta Mobile de Pise (Italie) | Calypso | 🟡 |
+| Oyster (Londres) | DESFire | ❌ données inaccessibles d'après Metrodroid |
+| OV-chipkaart (Pays-Bas) | Mifare | ❌ demande des clés |
+
+Ces listes viennent de [Metrodroid](https://github.com/metrodroid/metrodroid/wiki/Calypso), [FareBot](https://github.com/codebutler/farebot) et de la [Calypso Networks Association](https://calypsonet.org/?p=3968). Si tu lis une carte d'un autre réseau, [dis-le nous](#si-quelque-chose-ne-saffiche-pas-bien) : les données brutes permettent d'améliorer le décodage.
+
+---
+
 ## Si quelque chose ne s'affiche pas bien
 
 Le décodage des titres est le plus délicat : chaque type de titre a sa propre structure, et certaines ne sont pas encore décodées (l'app affiche alors « Structure XX pas encore décodée » avec les octets).
