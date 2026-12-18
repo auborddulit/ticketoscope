@@ -423,7 +423,12 @@ class MainActivity : Activity(), NfcAdapter.ReaderCallback {
             addView(ui.vertical(4).apply {
                 addView(ui.text(subtitle, 13f, ui.p.onContainer).apply { alpha = 0.85f; letterSpacing = 0.03f })
                 addView(ui.text(
-                    getString(if (!summary.recognized) R.string.unknown_title else if (info.isIleDeFrance) R.string.card_navigo else R.string.card_transit),
+                    when {
+                        !summary.recognized -> getString(R.string.unknown_title)
+                        info.isIleDeFrance -> getString(R.string.card_navigo)
+                        info.networkName != null -> info.networkName
+                        else -> getString(R.string.card_transit)
+                    },
                     26f, ui.p.onContainer, bold = true,
                 ))
             })
