@@ -2,7 +2,7 @@
 <!--
   Icône Ticketoscope : un stéthoscope qui ausculte une carte de transport (jeu de mots sur « -oscope »).
   Traits blancs, le pavillon en sarcelle du kit, aucun remplissage. Dessinée sur une grille de 48,
-  centrée dans la zone sûre (66 dp) de l'icône adaptative. Source : icon/arcticons/ticketoscope.svg.
+  centrée dans la zone sûre (66 dp) de l'icône adaptative. Source : branding/arcticons/ticketoscope.svg.
   Licence GPL-3.0, comme le reste du projet.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
