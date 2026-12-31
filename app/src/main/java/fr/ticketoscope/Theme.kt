@@ -19,7 +19,8 @@ enum class ThemeMode(val label: Int) {
 
 /**
  * Les couleurs d'accent du kit graphisme : Système (la couleur du téléphone, Android 12 et plus) et les six
- * accents du kit. [old] : nom de l'ancienne couleur de Ticketoscope qui devient celle-ci.
+ * accents du kit. [old] : noms des anciennes couleurs qui deviennent celle-ci (ancienne palette du kit, puis
+ * couleurs d'avant le kit). À garder : des téléphones les ont enregistrés.
  */
 enum class Accent(
     val label: Int,
@@ -27,15 +28,15 @@ enum class Accent(
     val onMain: Int,
     val soft: Int,
     val onSoft: Int,
-    val old: String?,
+    vararg val old: String,
 ) {
     SYSTEM(KitR.string.kit_accent_systeme, 0, 0, 0, 0, "PHONE"),
-    SARCELLE(KitR.string.kit_accent_sarcelle, KitR.color.kit_sarcelle, KitR.color.kit_sarcelle_sur_accent, KitR.color.kit_sarcelle_doux, KitR.color.kit_sarcelle_texte_doux, null),
-    BLEU(KitR.string.kit_accent_bleu, KitR.color.kit_bleu, KitR.color.kit_bleu_sur_accent, KitR.color.kit_bleu_doux, KitR.color.kit_bleu_texte_doux, "NAVY"),
-    PRUNE(KitR.string.kit_accent_prune, KitR.color.kit_prune, KitR.color.kit_prune_sur_accent, KitR.color.kit_prune_doux, KitR.color.kit_prune_texte_doux, "VIOLET"),
-    CUIVRE(KitR.string.kit_accent_cuivre, KitR.color.kit_cuivre, KitR.color.kit_cuivre_sur_accent, KitR.color.kit_cuivre_doux, KitR.color.kit_cuivre_texte_doux, "BRICK"),
-    OCRE(KitR.string.kit_accent_ocre, KitR.color.kit_ocre, KitR.color.kit_ocre_sur_accent, KitR.color.kit_ocre_doux, KitR.color.kit_ocre_texte_doux, "AMBER"),
-    VERT(KitR.string.kit_accent_vert, KitR.color.kit_vert, KitR.color.kit_vert_sur_accent, KitR.color.kit_vert_doux, KitR.color.kit_vert_texte_doux, "FIR"),
+    GRENAT(KitR.string.kit_accent_grenat, KitR.color.kit_grenat, KitR.color.kit_grenat_sur_accent, KitR.color.kit_grenat_doux, KitR.color.kit_grenat_texte_doux, "PRUNE", "VIOLET"),
+    ABRICOT(KitR.string.kit_accent_abricot, KitR.color.kit_abricot, KitR.color.kit_abricot_sur_accent, KitR.color.kit_abricot_doux, KitR.color.kit_abricot_texte_doux, "CUIVRE", "BRICK"),
+    GENET(KitR.string.kit_accent_genet, KitR.color.kit_genet, KitR.color.kit_genet_sur_accent, KitR.color.kit_genet_doux, KitR.color.kit_genet_texte_doux, "OCRE", "AMBER"),
+    SAPIN(KitR.string.kit_accent_sapin, KitR.color.kit_sapin, KitR.color.kit_sapin_sur_accent, KitR.color.kit_sapin_doux, KitR.color.kit_sapin_texte_doux, "VERT", "FIR"),
+    TORRENT(KitR.string.kit_accent_torrent, KitR.color.kit_torrent, KitR.color.kit_torrent_sur_accent, KitR.color.kit_torrent_doux, KitR.color.kit_torrent_texte_doux, "SARCELLE"),
+    GENTIANE(KitR.string.kit_accent_gentiane, KitR.color.kit_gentiane, KitR.color.kit_gentiane_sur_accent, KitR.color.kit_gentiane_doux, KitR.color.kit_gentiane_texte_doux, "BLEU", "NAVY"),
 }
 
 /** Les réglages de l'app et la dernière lecture, gardés dans le stockage privé du téléphone. */
@@ -46,13 +47,13 @@ class Prefs(context: Context) {
         get() = ThemeMode.entries.firstOrNull { it.name == sp.getString("theme", null) } ?: ThemeMode.SYSTEM
         set(value) = sp.edit().putString("theme", value.name).apply()
 
-    /** Les anciennes couleurs (Bleu marine, Vert sapin…) deviennent les accents du kit les plus proches. */
+    /** Les anciennes couleurs (Sarcelle, Bleu marine…) deviennent les accents du kit qui les remplacent. */
     var accent: Accent
         get() {
             val name = sp.getString("accent", null)
-            val stored = Accent.entries.firstOrNull { it.name == name } ?: Accent.entries.firstOrNull { it.old == name }
+            val stored = Accent.entries.firstOrNull { it.name == name } ?: Accent.entries.firstOrNull { name in it.old }
             val chosen = stored ?: Accent.SYSTEM
-            return if (chosen == Accent.SYSTEM && !dynamicColorAvailable) Accent.SARCELLE else chosen
+            return if (chosen == Accent.SYSTEM && !dynamicColorAvailable) Accent.TORRENT else chosen
         }
         set(value) = sp.edit().putString("accent", value.name).apply()
 
@@ -160,7 +161,7 @@ class Palette(
                 }
                 return IntArray(4) { context.getColor(ids[it]) }
             }
-            val chosen = if (accent == Accent.SYSTEM) Accent.SARCELLE else accent
+            val chosen = if (accent == Accent.SYSTEM) Accent.TORRENT else accent
             val kit = themed(context, dark)
             return intArrayOf(kit.getColor(chosen.main), kit.getColor(chosen.onMain), kit.getColor(chosen.soft), kit.getColor(chosen.onSoft))
         }
