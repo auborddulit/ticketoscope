@@ -105,7 +105,7 @@ Pour aller plus loin, le projet libre [Metrodroid](https://github.com/metrodroid
 
 ## Icône
 
-L'icône suit le style [Arcticons](https://github.com/Arcticons-Team/Arcticons) : traits blancs d'épaisseur constante sur une grille de 48 px, sans remplissage. Le fichier source est `branding/arcticons/ticketoscope.svg`, prêt à être proposé au pack Arcticons. Sur Android, elle sert aussi d'icône monochrome pour les icônes à thème.
+L'icône suit le style [Arcticons](https://github.com/Arcticons-Team/Arcticons) : traits blancs d'épaisseur constante sur une grille de 48 px, sans remplissage. Le fichier source est `branding/arcticons/ticketoscope.svg`, prêt à être proposé au pack Arcticons. Sur Android, le même dessin est au trait encre sur fond bleu, et sert aussi d'icône monochrome pour les icônes à thème.
 
 ---
 
