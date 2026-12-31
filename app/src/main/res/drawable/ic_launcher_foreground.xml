@@ -1,69 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Icône Ticketoscope : un stéthoscope qui ausculte une carte de transport (jeu de mots sur « -oscope »).
-  Traits blancs, le pavillon en sarcelle, aucun remplissage. Dessinée sur une grille de 48,
-  centrée dans la zone sûre (66 dp) de l'icône adaptative. Source : icon/arcticons/ticketoscope.svg.
-  Licence GPL-3.0, comme le reste du projet.
--->
+<!-- Fabriqué par kit-graphisme-app/outils/icones.py : ne pas modifier à la main. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
     <group
-        android:scaleX="1.375"
-        android:scaleY="1.375"
-        android:translateX="21"
-        android:translateY="21">
-
-        <!-- Carte de transport -->
+        android:scaleX="1.25"
+        android:scaleY="1.25"
+        android:translateX="24"
+        android:translateY="24">
         <path
-            android:pathData="M7 24H29A3 3 0 0 1 32 27V39A3 3 0 0 1 29 42H7A3 3 0 0 1 4 39V27A3 3 0 0 1 7 24Z"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.25"
+            android:pathData="M 8.092 24.468 H 28.679 A 2.807 2.807 0 0 1 31.486 27.275 V 38.505 A 2.807 2.807 0 0 1 28.679 41.312 H 8.092 A 2.807 2.807 0 0 1 5.284 38.505 V 27.275 A 2.807 2.807 0 0 1 8.092 24.468 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-
-        <!-- Pavillon du stéthoscope, posé sur la carte -->
         <path
-            android:pathData="M22 33a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z"
-            android:strokeColor="#4FD1C1"
-            android:strokeWidth="1.25"
+            android:pathData="M 22.128 32.89 a 3.743 3.743 0 1 1 -7.486 0 a 3.743 3.743 0 1 1 7.486 0 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-
-        <!-- Centre du pavillon -->
         <path
-            android:pathData="M19.5 33a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0Z"
-            android:strokeColor="#4FD1C1"
-            android:strokeWidth="1.25"
+            android:pathData="M 19.789 32.89 a 1.404 1.404 0 1 1 -2.807 0 a 1.404 1.404 0 1 1 2.807 0 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-
-        <!-- Tuyau qui remonte -->
         <path
-            android:pathData="M21.4 30.8C30 26 38 29 38 19"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.25"
+            android:pathData="M 21.567 30.831 C 29.615 26.339 37.101 29.147 37.101 19.789"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-
-        <!-- Les deux branches -->
         <path
-            android:pathData="M38 19C38 13 33 11.5 33 7M38 19C38 13 43 11.5 43 7"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.25"
+            android:pathData="M 37.101 19.789 C 37.101 14.174 32.422 12.771 32.422 8.56 M 37.101 19.789 C 37.101 14.174 41.78 12.771 41.78 8.56"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-
-        <!-- Les deux embouts -->
         <path
-            android:pathData="M34 6a1 1 0 1 1-2 0a1 1 0 1 1 2 0ZM44 6a1 1 0 1 1-2 0a1 1 0 1 1 2 0Z"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.25"
+            android:pathData="M 33.358 7.624 a 0.936 0.936 0 1 1 -1.872 0 a 0.936 0.936 0 1 1 1.872 0 Z M 42.716 7.624 a 0.936 0.936 0 1 1 -1.872 0 a 0.936 0.936 0 1 1 1.872 0 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-
     </group>
 </vector>
