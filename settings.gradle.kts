@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Ticketoscope"
+rootProject.name = "Hannibal Lecteur"
 include(":app")
 
 // Kit graphisme commun (sous-module Git) : couleurs, police et textes partagés par mes apps.

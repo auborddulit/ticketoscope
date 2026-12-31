@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Textes de l'app en anglais (langue par défaut). Le français est dans values-fr. -->
 <resources>
-    <string name="app_name">Ticketoscope</string>
-    <string name="nom_debut" translatable="false">Ticket</string>
-    <string name="nom_fin" translatable="false">oscope</string>
+    <string name="app_name">Hannibal Lecteur</string>
+    <string name="nom_debut" translatable="false">Hannibal\u0020</string>
+    <string name="nom_fin" translatable="false">Lecteur</string>
     <string name="language_fr" translatable="false">Français</string>
     <string name="language_en" translatable="false">English</string>
-    <string name="signature">What your card knows.</string>
+    <string name="signature">The silence of the gates.</string>
     <string name="copy_all">Copy all data</string>
     <string name="share">Share</string>
     <string name="copied">Copied to clipboard</string>
-    <string name="share_subject">Ticketoscope reading</string>
+    <string name="share_subject">Hannibal Lecteur reading</string>
     <string name="share_title">Share the reading</string>
     <string name="chip_read_only">Read only</string>
     <string name="chip_offline">No Internet</string>
@@ -27,14 +27,14 @@
     <string name="nfc_enable">Turn on NFC</string>
     <string name="nfc_hint">Or: Settings › Connected devices › Connection preferences › NFC</string>
     <string name="nfc_off_title">NFC is off</string>
-    <string name="nfc_off_text">Ticketoscope needs NFC to read your card. Turn it on, then come back here.</string>
+    <string name="nfc_off_text">Hannibal Lecteur needs NFC to read your card. Turn it on, then come back here.</string>
     <string name="no_nfc_title">No NFC</string>
-    <string name="no_nfc_text">This phone has no NFC chip: Ticketoscope can\'t read cards with it.</string>
+    <string name="no_nfc_text">This phone has no NFC chip: Hannibal Lecteur can\'t read cards with it.</string>
     <string name="tip_hold">Leave the card in place for 2 seconds, without sliding it.</string>
     <string name="tip_aim">Aim at the top of the back of the phone, near the camera.</string>
     <string name="tip_case">A thick case can get in the way: try without it.</string>
     <string name="fail_removed_title">Card removed too soon</string>
-    <string name="fail_removed_text">Place it again: Ticketoscope is already waiting for the next reading.</string>
+    <string name="fail_removed_text">Place it again: Hannibal Lecteur is already waiting for the next reading.</string>
     <string name="fail_read_title">Can\'t read the card</string>
     <string name="fail_read_text">The card didn\'t answer (%1$s). Place it again to retry.</string>
     <string name="info_tech">Technology</string>
@@ -66,7 +66,7 @@
     <string name="yesterday">Yesterday</string>
     <string name="day_at_time">%1$s at %2$s</string>
     <string name="theme_help">“System” follows your phone’s light or dark mode.</string>
-    <string name="footer">Ticketoscope %1$s · GPL-3.0</string>
+    <string name="footer">Hannibal Lecteur %1$s · GPL-3.0</string>
     <string name="about_permissions">It only asks for the NFC permission, read only.</string>
     <string name="about_independent">Independent project, not affiliated with Île-de-France Mobilités, RATP or SNCF.</string>
     <string name="mode_bus">Bus</string>

@@ -1,6 +1,6 @@
 /*
- * Ticketoscope — lecteur de cartes de transport Calypso (Navigo Easy)
- * Copyright (C) 2026 Les contributeurs de Ticketoscope
+ * Hannibal Lecteur — lecteur de cartes de transport Calypso (Navigo Easy)
+ * Copyright (C) 2026 Les contributeurs d'Hannibal Lecteur
  * Licence : GNU GPL v3 ou ultérieure. Voir le fichier LICENSE.
  */
 package fr.ticketoscope

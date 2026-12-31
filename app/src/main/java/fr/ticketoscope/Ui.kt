@@ -1,6 +1,6 @@
 /*
- * Ticketoscope — lecteur de cartes de transport Calypso (Navigo Easy)
- * Copyright (C) 2026 Les contributeurs de Ticketoscope
+ * Hannibal Lecteur — lecteur de cartes de transport Calypso (Navigo Easy)
+ * Copyright (C) 2026 Les contributeurs d'Hannibal Lecteur
  * Licence : GNU GPL v3 ou ultérieure. Voir le fichier LICENSE.
  */
 package fr.ticketoscope
@@ -216,7 +216,7 @@ class Ui(val context: Context, val p: Palette) {
         override fun updateMeasureState(tp: TextPaint) { tp.typeface = font }
     }
 
-    /** « Ticket » fin et gris, « oscope » gras et couleur d'accent, en Outfit. */
+    /** « Hannibal » fin et gris, « Lecteur » gras et couleur d'accent, en Outfit. */
     fun wordmark(): CharSequence {
         val res = context.resources
         val light = res.getFont(KitR.font.kit_outfit_light)
