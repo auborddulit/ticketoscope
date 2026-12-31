@@ -1,8 +1,10 @@
-<p align="center"><img src="icon.png" width="128" alt="Icône Ticketoscope"></p>
+<p align="center"><img src="icon.png" width="128" alt="Icône Hannibal Lecteur"></p>
 
-# Ticketoscope
+# Hannibal Lecteur
 
-*Ce que ta carte sait.* — *What your card knows.*
+*Le silence des portillons.* — *The silence of the gates.*
+
+Anciennement Ticketoscope.
 
 Petite application Android libre pour **lire le contenu d'une carte Navigo Easy** (et plus largement des cartes de transport Calypso / Intercode) avec le NFC du téléphone.
 
@@ -19,7 +21,7 @@ Son look suit le [kit graphisme](https://github.com/auborddulit/kit-graphisme-ap
 
 L'application est **en lecture seule** (elle n'écrit jamais sur la carte), n'a **pas accès à Internet** et ne demande que la permission NFC. Elle fonctionne sans services Google, donc parfaitement sur CalyxOS.
 
-> Ticketoscope est un projet indépendant, sans lien avec Île-de-France Mobilités, la RATP ou la SNCF. « Navigo » est une marque d'Île-de-France Mobilités.
+> Hannibal Lecteur est un projet indépendant, sans lien avec Île-de-France Mobilités, la RATP ou la SNCF. « Navigo » est une marque d'Île-de-France Mobilités.
 
 ---
 
@@ -28,9 +30,9 @@ L'application est **en lecture seule** (elle n'écrit jamais sur la carte), n'a 
 GitHub compile l'application à chaque envoi de code (onglet **Actions**, 3 à 5 minutes), puis la publie dans **Releases**.
 
 1. Sur le téléphone, ouvre la page du dépôt, puis **Releases** → la dernière version.
-2. Touche `Ticketoscope.apk` pour le télécharger.
+2. Touche `HannibalLecteur.apk` pour le télécharger.
 3. Ouvre le fichier téléchargé. Android demande d'autoriser ton navigateur à installer des applications : accepte, puis **Installer**.
-4. Active le NFC si besoin (l'app te propose un bouton), ouvre **Ticketoscope** et pose ta carte **au dos du téléphone**, près de l'appareil photo, sans bouger pendant 1 à 2 secondes.
+4. Active le NFC si besoin (l'app te propose un bouton), ouvre **Hannibal Lecteur** et pose ta carte **au dos du téléphone**, près de l'appareil photo, sans bouger pendant 1 à 2 secondes.
 
 ## Signature et mises à jour
 
@@ -42,7 +44,7 @@ Sans ces secrets, GitHub produit une version **de test**, signée avec une clé 
 
 ## Quelles cartes peut-on lire ?
 
-Ticketoscope ne lit que les cartes **Calypso** (norme ISO 14443-B, lue en `IsoDep`). Une carte Calypso d'un autre réseau est lue en brut ; le décodage (réseau, titres, validations) suit le format Intercode / EN 1545, et il n'est vérifié que sur Navigo Easy.
+Hannibal Lecteur ne lit que les cartes **Calypso** (norme ISO 14443-B, lue en `IsoDep`). Une carte Calypso d'un autre réseau est lue en brut ; le décodage (réseau, titres, validations) suit le format Intercode / EN 1545, et il n'est vérifié que sur Navigo Easy.
 
 Légende : ✅ testé · 🟡 probable (Calypso, mais pas testé) · ❌ pas géré · ❓ pas vérifié.
 
@@ -105,12 +107,12 @@ Pour aller plus loin, le projet libre [Metrodroid](https://github.com/metrodroid
 
 ## Icône
 
-L'icône suit le style [Arcticons](https://github.com/Arcticons-Team/Arcticons) : traits blancs d'épaisseur constante sur une grille de 48 px, sans remplissage. Le fichier source est `branding/arcticons/ticketoscope.svg`, prêt à être proposé au pack Arcticons. Sur Android, le même dessin est au trait encre sur fond bleu, et sert aussi d'icône monochrome pour les icônes à thème.
+L'icône suit le style [Arcticons](https://github.com/Arcticons-Team/Arcticons) : traits blancs d'épaisseur constante sur une grille de 48 px, sans remplissage. Le fichier source est `branding/arcticons/hannibal_lecteur.svg`, prêt à être proposé au pack Arcticons. Sur Android, le même dessin est au trait encre sur fond bleu, et sert aussi d'icône monochrome pour les icônes à thème.
 
 ---
 
 ## Licence
 
-Ticketoscope est un logiciel libre, distribué sous **GNU General Public License v3.0 ou ultérieure**. Voir le fichier [LICENSE](LICENSE).
+Hannibal Lecteur est un logiciel libre, distribué sous **GNU General Public License v3.0 ou ultérieure**. Voir le fichier [LICENSE](LICENSE).
 
 Tu peux l'utiliser, l'étudier, le modifier et le redistribuer ; toute version modifiée que tu distribues doit rester sous la même licence, avec son code source.

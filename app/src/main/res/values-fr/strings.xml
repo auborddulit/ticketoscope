@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Textes de l'app en français (tutoiement). -->
 <resources>
-    <string name="signature">Ce que ta carte sait.</string>
+    <string name="signature">Le silence des portillons.</string>
     <string name="copy_all">Copier toutes les données</string>
     <string name="share">Partager</string>
     <string name="copied">Copié dans le presse-papiers</string>
-    <string name="share_subject">Lecture Ticketoscope</string>
+    <string name="share_subject">Lecture Hannibal Lecteur</string>
     <string name="share_title">Partager la lecture</string>
     <string name="chip_read_only">Lecture seule</string>
     <string name="chip_offline">Sans Internet</string>
@@ -22,14 +22,14 @@
     <string name="nfc_enable">Activer le NFC</string>
     <string name="nfc_hint">Ou : Paramètres › Appareils connectés › Préférences de connexion › NFC</string>
     <string name="nfc_off_title">Le NFC est désactivé</string>
-    <string name="nfc_off_text">Ticketoscope a besoin du NFC pour lire ta carte. Active-le, puis reviens ici.</string>
+    <string name="nfc_off_text">Hannibal Lecteur a besoin du NFC pour lire ta carte. Active-le, puis reviens ici.</string>
     <string name="no_nfc_title">Pas de NFC</string>
-    <string name="no_nfc_text">Ce téléphone n\'a pas de puce NFC : Ticketoscope ne peut pas lire de carte avec.</string>
+    <string name="no_nfc_text">Ce téléphone n\'a pas de puce NFC : Hannibal Lecteur ne peut pas lire de carte avec.</string>
     <string name="tip_hold">Laisse la carte posée 2 secondes, sans la faire glisser.</string>
     <string name="tip_aim">Vise le haut du dos du téléphone, près de l\'appareil photo.</string>
     <string name="tip_case">Une coque épaisse peut gêner : essaie sans.</string>
     <string name="fail_removed_title">Carte retirée trop tôt</string>
-    <string name="fail_removed_text">Repose-la : Ticketoscope attend déjà la prochaine lecture.</string>
+    <string name="fail_removed_text">Repose-la : Hannibal Lecteur attend déjà la prochaine lecture.</string>
     <string name="fail_read_title">Lecture impossible</string>
     <string name="fail_read_text">La carte n\'a pas répondu (%1$s). Repose-la pour réessayer.</string>
     <string name="info_tech">Technologie</string>
@@ -61,7 +61,7 @@
     <string name="yesterday">Hier</string>
     <string name="day_at_time">%1$s à %2$s</string>
     <string name="theme_help">« Système » suit le mode clair ou sombre du téléphone.</string>
-    <string name="footer">Ticketoscope %1$s · GPL-3.0</string>
+    <string name="footer">Hannibal Lecteur %1$s · GPL-3.0</string>
     <string name="about_permissions">Elle ne demande que la permission NFC, en lecture seule.</string>
     <string name="about_independent">Projet indépendant, sans lien avec Île-de-France Mobilités, la RATP ou la SNCF.</string>
     <string name="mode_bus">Bus</string>

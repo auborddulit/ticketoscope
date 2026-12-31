@@ -1,4 +1,4 @@
-# Signer Ticketoscope avec ta clé
+# Signer Hannibal Lecteur avec ta clé
 
 GitHub compile l'application. Pour qu'il la signe avec **ta** clé (ton fichier `.jks`), il faut lui donner la clé sous forme de **secrets**. Ce sont des valeurs chiffrées, rangées dans les réglages du dépôt. Elles ne sont jamais visibles dans le code, ni dans les journaux de compilation.
 
@@ -85,7 +85,7 @@ Compare l'empreinte SHA-256 de ta clé avec celle de l'APK :
 
 ```bash
 keytool -list -v -keystore ~/monfichier.jks -alias TON_ALIAS | grep SHA256
-keytool -printcert -jarfile Ticketoscope.apk | grep SHA256
+keytool -printcert -jarfile HannibalLecteur.apk | grep SHA256
 ```
 
 Les deux empreintes doivent être identiques.

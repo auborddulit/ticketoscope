@@ -1,4 +1,4 @@
-# Fabrication de Ticketoscope : la fabrication commune du kit graphisme (guide de style, § 13).
+# Fabrication d'Hannibal Lecteur : la fabrication commune du kit graphisme (guide de style, § 13).
 # - Demande de fusion : essais + APK d'essai (artefact « apk-essai »), sans la vraie clé.
 # - Fusion dans main : APK signé, publié en vX.Y.N et sous « latest ».
 # Le nom de ce fichier ne change pas : le numéro de fabrication (N, et le versionCode) continue.
@@ -23,8 +23,8 @@ jobs:
       contents: write # seul le travail « Publication » écrit, sans voir la clé
     uses: auborddulit/kit-graphisme-app/.github/workflows/fabriquer-apk.yml@main
     with:
-      nom: Ticketoscope
-      fichier: Ticketoscope.apk
+      nom: Hannibal Lecteur
+      fichier: HannibalLecteur.apk
       # Sans clé, l'APK de release n'est pas signé : l'APK d'essai est celui de debug.
       tache-essai: assembleDebug
       sortie-essai: app/build/outputs/apk/debug/app-debug.apk
